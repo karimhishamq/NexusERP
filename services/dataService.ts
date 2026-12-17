@@ -210,9 +210,7 @@ class DataService {
   }
   // v1.0001354: Finance Dashboard pie (orders by payment state; finance + admin)
   async getFinanceDashboard(): Promise<{ generatedAt: string; currency: string; slices: Record<'fully_paid' | 'overdue' | 'partially_paid' | 'not_due', { count: number; amount: number; orderIds: string[] }> }> {
-    const res = await fetch(`${BACKEND_URL}/api/v1/finance/dashboard`, { headers: this.getAuthHeaders() });
-    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Failed to fetch the finance dashboard: ${res.statusText}`); }
-    return res.json();
+    return this.moneyCall('dashboard'); // v1.0001355: refusals carry errorAr (Arabic) as the other finance calls
   }
   // R35: Finance > Account Status (from / to YYYY-MM-DD inclusive, tz = browser offset in minutes)
   // R36 B3 (GAP D1 / D2): money accounts (cash boxes and banks), transfers between them and the Treasury & Bank report.

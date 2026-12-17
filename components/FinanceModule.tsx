@@ -7526,8 +7526,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           <div className="space-y-3">
             {dashboardFilter && (
               <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-blue-50 border border-blue-200" data-testid="finance-dashboard-filter">
-                <span className="text-xs font-bold text-blue-800"><i className="fa-solid fa-chart-pie mr-2"></i>Finance Dashboard: showing {dashboardFilter.orderIds.length} {dashboardFilter.label} order{dashboardFilter.orderIds.length === 1 ? '' : 's'}</span>
-                <button type="button" onClick={() => onClearDashboardFilter && onClearDashboardFilter()} className="text-[10px] font-black uppercase text-blue-700 hover:text-blue-900" data-testid="finance-dashboard-filter-clear">Clear filter</button>
+                <span className="text-xs font-bold text-blue-800"><i className="fa-solid fa-chart-pie me-2"></i>{t('financeDashboard.filterBanner', { count: String(dashboardFilter.orderIds.length), slice: t(`financeDashboard.slices.${dashboardFilter.slice}`) || dashboardFilter.label })}</span>
+                <button type="button" onClick={() => onClearDashboardFilter && onClearDashboardFilter()} className="text-[10px] font-black uppercase text-blue-700 hover:text-blue-900" data-testid="finance-dashboard-filter-clear">{t('financeDashboard.clearFilter')}</button>
               </div>
             )}
             {/* Header bar */}

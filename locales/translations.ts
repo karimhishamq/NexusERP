@@ -1,5 +1,15 @@
 export const translations: Record<string, any> = {
   en: {
+    // v1.0001355: Finance Dashboard page (components/FinanceDashboard.tsx) and its filter banner on Finance > Orders
+    financeDashboard: {
+      title: 'Finance Dashboard',
+      intro: 'Customer orders by payment state, in {{currency}} (incl. VAT, minus 1% WHT where it applies). Fully paid shows the order value; the other slices show the amount still owed. Click a slice to open those orders in Finance Operations.',
+      chartLabel: 'Orders by payment state', loading: 'Loading...',
+      slices: { fully_paid: 'Fully paid', overdue: 'Overdue', partially_paid: 'Partially paid', not_due: 'Not due' },
+      hintValue: 'order value', hintOwed: 'still owed',
+      orderOne: '{{count}} order', orderMany: '{{count}} orders',
+      filterBanner: 'Finance Dashboard: showing {{count}} {{slice}} order(s)', clearFilter: 'Clear filter',
+    },
     // R48 Finance > CnP positions: analysis kinds (design erp-cnp-r48-design.md 3.5); one label per kind, used by the CnP tab, print and Excel
     cnpDims: {
       kind: 'Analyse by', kinds: { CUSTOM: 'CnP accounts', CUSTOMER: 'Customers', SUPPLIER: 'Suppliers', ORDER: 'Orders (POs)', PROJECT: 'Projects', WALLET: 'Wallets',
@@ -651,6 +661,16 @@ export const translations: Record<string, any> = {
   },
 
   ar: {
+    // v1.0001355: لوحة المالية (components/FinanceDashboard.tsx) وشريط التصفية في المالية > الطلبات
+    financeDashboard: {
+      title: 'لوحة المالية',
+      intro: 'طلبات العملاء حسب حالة السداد، بعملة {{currency}} (شاملة ضريبة القيمة المضافة، مخصوماً منها 1% ضريبة الخصم من المنبع إن وُجدت). المسدد بالكامل يعرض قيمة الطلب، وباقي الأجزاء تعرض المبلغ المتبقي. اضغط على أي جزء لفتح هذه الطلبات في العمليات المالية.',
+      chartLabel: 'الطلبات حسب حالة السداد', loading: 'جارٍ التحميل...',
+      slices: { fully_paid: 'مسدد بالكامل', overdue: 'متأخر السداد', partially_paid: 'مسدد جزئياً', not_due: 'غير مستحق بعد' },
+      hintValue: 'قيمة الطلب', hintOwed: 'المبلغ المتبقي',
+      orderOne: '{{count}} طلب', orderMany: '{{count}} طلبات',
+      filterBanner: 'لوحة المالية: عرض {{count}} من الطلبات ({{slice}})', clearFilter: 'إلغاء التصفية',
+    },
     // R48: أنواع التحليل في تبويب التكلفة والربح
     cnpDims: {
       kind: 'التحليل حسب', kinds: { CUSTOM: 'حسابات التكلفة والربح', CUSTOMER: 'العملاء', SUPPLIER: 'الموردون', ORDER: 'أوامر الشراء', PROJECT: 'المشاريع', WALLET: 'المحافظ',

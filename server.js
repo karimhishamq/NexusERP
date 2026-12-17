@@ -10954,7 +10954,7 @@ const financeDashboardSlice = (order, settings, now) => {
 };
 app.get('/api/v1/finance/dashboard', (req, res) => {
     const roles = finRolesOf(req);
-    if (!roles.some(r => ['finance', 'admin'].includes(r))) return res.status(403).json({ error: 'Refused: the finance dashboard is for finance and admin' });
+    if (!roles.some(r => ['finance', 'admin'].includes(r))) return res.status(403).json({ error: 'Refused: the finance dashboard is for finance and admin', errorAr: 'مرفوض: لوحة المالية متاحة لقسم المالية والمسؤول (admin) فقط' });
     const db = getDb(req);
     const settings = (db.settings && db.settings[0]) || {};
     const now = Date.now();
