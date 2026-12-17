@@ -130,6 +130,9 @@ interface FinanceModuleProps {
   config: AppConfig;
   refreshKey?: number;
   currentUser: User;
+  // v1.0001354: a Finance Dashboard slice; the Orders tab shows only its orders (Active / Fulfilled scope ignored) until cleared
+  dashboardFilter?: { slice: string; label: string; orderIds: string[] } | null;
+  onClearDashboardFilter?: () => void;
 }
 
 type FinanceTab = 'orders' | 'stock_orders' | 'history' | 'blacklist_hold' | 'tax_clearances' | 'supplier_reporting' | 'ledger' | 'contracts' | 'customer_wallets' | 'project_wallets' | 'blanket_history' | 'initial_balances' | 'financial_position' | 'account_status' | 'treasury_bank' | 'cnp'; // R47 WP3: cnp = CnP positions (finance / management / admin)
@@ -2159,7 +2162,7 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
   );
 };
 
-const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, currentUser }) => {
+const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, currentUser, dashboardFilter, onClearDashboardFilter }) => {
   const { list: maListInnerR39 } = useMoneyAccounts(); // R39: names of the cash boxes / banks (operations log, payment history, receipt)
   const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<FinanceTab>('orders');
@@ -2302,6 +2305,9 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   type OrderMetricFilter = 'gross_revenue' | 'paid' | 'customer_ar' | 'wip' | 'supplier_ap' | 'customer_advances' | 'net_vat' | 'variance';
   const [orderMetricFilter, setOrderMetricFilter] = useState<OrderMetricFilter>('gross_revenue');
   const [orderListScope, setOrderListScope] = useState<'active' | 'fulfilled'>('active'); // R38 B11 (row 43)
+  // v1.0001354: arriving from a Finance Dashboard slice opens the Orders tab
+  useEffect(() => { if (dashboardFilter) setActiveTab('orders'); }, [dashboardFilter]);
+  const dashboardIds = useMemo(() => dashboardFilter ? new Set(dashboardFilter.orderIds) : null, [dashboardFilter]);
 
   const toggleOrderExpand = (orderId: string) => {
     setExpandedOrderIds(prev => ({
@@ -3961,7 +3967,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       if (isInternalStockOrder(o as any)) return false; // R36 round 3e (validation 6, OB5): the shared order reading (shared/orderMoney.js isInternalStockOrder, also drops rej_<date>_), the same test as the server
       if (o.status === OrderStatus.REJECTED) return false;
       // R38 B11 (row 43): the Active scope (default) is the list as before (no FULFILLED); the Fulfilled scope lists only FULFILLED orders.
-      if (orderListScope === 'fulfilled' ? o.status !== OrderStatus.FULFILLED : o.status === OrderStatus.FULFILLED) return false;
+      if (dashboardIds) { if (!dashboardIds.has(o.id)) return false; } // v1.0001354: Finance Dashboard slice (both scopes)
+      else if (orderListScope === 'fulfilled' ? o.status !== OrderStatus.FULFILLED : o.status === OrderStatus.FULFILLED) return false;
       if (!q) return true;
 
       // 1. Internal order number & Customer PO reference
@@ -4034,7 +4041,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     const sorted = sortRows(filtered, value, sortConfig.direction);
 
     return sorted;
-  }, [ordersWithPL, search, sortConfig, getOrderProjectName, orderListScope]);
+  }, [ordersWithPL, search, sortConfig, getOrderProjectName, orderListScope, dashboardIds]);
 
   const ordersSummaryMetrics = useMemo(() => {
     let totalGrossRevenue = 0;
@@ -7517,6 +7524,12 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       <div className="space-y-4">
         {activeTab === 'orders' && (
           <div className="space-y-3">
+            {dashboardFilter && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-blue-50 border border-blue-200" data-testid="finance-dashboard-filter">
+                <span className="text-xs font-bold text-blue-800"><i className="fa-solid fa-chart-pie mr-2"></i>Finance Dashboard: showing {dashboardFilter.orderIds.length} {dashboardFilter.label} order{dashboardFilter.orderIds.length === 1 ? '' : 's'}</span>
+                <button type="button" onClick={() => onClearDashboardFilter && onClearDashboardFilter()} className="text-[10px] font-black uppercase text-blue-700 hover:text-blue-900" data-testid="finance-dashboard-filter-clear">Clear filter</button>
+              </div>
+            )}
             {/* Header bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div className="flex flex-wrap items-center gap-2">

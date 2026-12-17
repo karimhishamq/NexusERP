@@ -66,7 +66,7 @@ import { UNASSIGNED_MONEY_ACCOUNT, UNASSIGNED_LABEL, moneyAccountsOf, findMoneyA
 import { countsAsReportCost, isUnboughtComponent } from './shared/reportCost.js';
 import { orderCustomerKey, orderRefKey, duplicateOrderOf, whitespaceDuplicateOrderOf, duplicateOrderRefusal, CUSTOMER_REQUIRED, CUSTOMER_REQUIRED_AR, orderCustomerMissing } from './shared/orderInput.js'; // R38 B9
 import { computeReceivables, computePayables, orderPaidInLE, orderReceivableLE, closedContractCoverage, orderCommitmentGrossAP, orderWhtAmountAP, orderFxAP, figAP, compTaxPctAP, taxPctOrDefault, isSupplierPoPartAP, isOwnSupplierPoRowAP, apPoQtyAP, apOwnRowIndexAP, supplierAllocViewAP, viewAllocationsOfAP } from './shared/arap.js'; // v1.0001341: own PO rows + PO quantity once
-import { isInternalStockOrder, isInternalStockMoneyOrder, isRenamedStockOrder, orderPaymentsLE, isRealizedSale, ownLinesAreSales, paymentLE, blanketRootOf, callOffsOfBlanket, trimRef, resolveBlanketLink, blanketLinkRefusal, blanketLinkMap, isRejectedStatus, sameCustomerName } from './shared/orderMoney.js';
+import { orderFxRate, isInternalStockOrder, isInternalStockMoneyOrder, isRenamedStockOrder, orderPaymentsLE, isRealizedSale, ownLinesAreSales, paymentLE, blanketRootOf, callOffsOfBlanket, trimRef, resolveBlanketLink, blanketLinkRefusal, blanketLinkMap, isRejectedStatus, sameCustomerName } from './shared/orderMoney.js';
 import { S3Client, ListBucketsCommand, CreateBucketCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -10931,6 +10931,45 @@ app.get('/api/v1/finance/position', (req, res) => {
     const { accounts, summary } = computeFinanceAccounts(db);
     const stock = computeStockValue(db.inventory || [], db.orders || []);
     res.json({ generatedAt: new Date().toISOString(), accounts, summary, stock, canEnterOpening: roles.includes('finance') });
+});
+// Finance Dashboard (v1.0001354): read-only pie of the customer orders by payment state, one slice per order, first match wins:
+// fully paid (isOrderFullyPaid) -> overdue (the payment-SLA alert rule of the threshold audit, A5) -> partially paid -> not due.
+// Fully paid shows the order value, the other slices the amount still owed; value = lines incl. VAT minus the 1% WHT when the order
+// applies it (the same target isOrderFullyPaid compares against), in L.E. (orderFxRate). Writes nothing.
+const financeDashboardSlice = (order, settings, now) => {
+    const leftInWallet = order.status !== OrderStatus.REJECTED ? (Number(order.paymentMovedToWallet) || 0) : 0;
+    const paid = (order.payments || []).reduce((s, p) => s + (p.amount || 0), 0) - leftInWallet;
+    let revenue = 0;
+    (order.items || []).forEach(it => { revenue += ((getItemEffectiveQty(it) || 0) * (it.pricePerUnit || 0) * (1 + ((it.taxPercent || 0) / 100))); });
+    const value = order.appliesWithholdingTax ? revenue - orderWhtAmount(order) : revenue;
+    const owed = Math.max(0, value - paid);
+    if (isOrderFullyPaid(order)) return { slice: 'fully_paid', value, owed: 0, paid };
+    if (!isStockOrder(order) && (order.status === 'INVOICED' || order.status === 'DELIVERED' || order.status === 'PARTIAL_PAYMENT')) {
+        const slaDays = order.paymentSlaDays || settings.defaultPaymentSlaDays || 30;
+        const invoiceLog = [...(order.logs || [])].reverse().find(l => l.status === 'INVOICED' || l.status === 'DELIVERED');
+        if (invoiceLog && (now - new Date(invoiceLog.timestamp).getTime()) / (1000 * 60 * 60 * 24) > slaDays) return { slice: 'overdue', value, owed, paid };
+    }
+    if (paid > 0.01) return { slice: 'partially_paid', value, owed, paid };
+    return { slice: 'not_due', value, owed, paid };
+};
+app.get('/api/v1/finance/dashboard', (req, res) => {
+    const roles = finRolesOf(req);
+    if (!roles.some(r => ['finance', 'admin'].includes(r))) return res.status(403).json({ error: 'Refused: the finance dashboard is for finance and admin' });
+    const db = getDb(req);
+    const settings = (db.settings && db.settings[0]) || {};
+    const now = Date.now();
+    const slices = { fully_paid: { count: 0, amount: 0, orderIds: [] }, overdue: { count: 0, amount: 0, orderIds: [] }, partially_paid: { count: 0, amount: 0, orderIds: [] }, not_due: { count: 0, amount: 0, orderIds: [] } };
+    (db.orders || []).forEach(o => {
+        if (!o || isInternalStockOrder(o) || o.status === OrderStatus.REJECTED) return;
+        const r = financeDashboardSlice(o, settings, now);
+        const fx = orderFxRate(o);
+        const s = slices[r.slice];
+        s.count += 1;
+        s.amount += (r.slice === 'fully_paid' ? r.value : r.owed) * fx;
+        s.orderIds.push(o.id);
+    });
+    Object.values(slices).forEach(s => { s.amount = Math.round(s.amount * 100) / 100; });
+    res.json({ generatedAt: new Date().toISOString(), currency: 'L.E.', slices });
 });
 // Audit list of the opening balances.
 app.get('/api/v1/finance/opening-balances', (req, res) => {

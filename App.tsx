@@ -12,6 +12,7 @@ import { DashboardCard } from './components/DashboardCard';
 import { DashboardFinanceCards, AccountStatusView } from './components/FinanceBalances';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule } from './components/FinanceModule';
+import FinanceDashboard, { FinanceDashboardFilter } from './components/FinanceDashboard';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
 import { GovEInvoiceModule } from './components/GovEInvoiceModule';
@@ -41,6 +42,8 @@ const App: React.FC = () => {
     return saved ? JSON.parse(saved) : null;
   });
   const [activeView, setActiveView] = useState<View>('dashboard');
+  // v1.0001354: the Finance Dashboard slice the user clicked; Finance Operations > Orders shows only those orders until cleared
+  const [financeDashboardFilter, setFinanceDashboardFilter] = useState<FinanceDashboardFilter | null>(null);
   const [config, setConfig] = useState<AppConfig>(INITIAL_CONFIG);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
@@ -239,6 +242,7 @@ const App: React.FC = () => {
       { id: 'dashboard', icon: 'fa-gauge-high', label: 'Dashboard', roles: mapping['dashboard'] || ['management'] as UserRole[] },
       { id: 'orders', icon: 'fa-clipboard-list', label: 'Order Management', roles: mapping['orders'] || ['order_management'] as UserRole[], module: 'orderManagement' as keyof AppConfig['modules'] },
       { id: 'technicalReview', icon: 'fa-microscope', label: 'Technical Review', roles: mapping['technicalReview'] || ['planning'] as UserRole[], module: 'technicalReview' as keyof AppConfig['modules'] },
+      { id: 'financeDashboard', icon: 'fa-chart-pie', label: 'Finance Dashboard', roles: ['finance'] as UserRole[], module: 'finance' as keyof AppConfig['modules'] }, // v1.0001354: finance + admin (hasRole passes admin)
       { id: 'finance', icon: 'fa-hand-holding-dollar', label: 'Finance Operations', roles: mapping['finance'] || ['finance'] as UserRole[], module: 'finance' as keyof AppConfig['modules'] },
       { id: 'sourcing', icon: 'fa-dolly', label: 'Sourcing (تسليمات)', roles: mapping['sourcing'] || ['sourcing', 'admin', 'management'] as UserRole[] },
       { id: 'procurement', icon: 'fa-diagram-project', label: 'Procurement', roles: mapping['procurement'] || ['procurement'] as UserRole[], module: 'procurement' as keyof AppConfig['modules'] },
@@ -725,7 +729,8 @@ const App: React.FC = () => {
         );
       case 'orders': return <OrderManagement config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
-      case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
+      case 'financeDashboard': return <FinanceDashboard refreshKey={refreshKey} onSliceClick={(f) => { setFinanceDashboardFilter(f); setActiveView('finance'); }} />;
+      case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} dashboardFilter={financeDashboardFilter} onClearDashboardFilter={() => setFinanceDashboardFilter(null)} />;
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'factory': return <FactoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
@@ -1074,5 +1079,5 @@ const App: React.FC = () => {
   );
 };
 
-export type View = 'dashboard' | 'accountStatus' | 'orders' | 'technicalReview' | 'procurement' | 'inventory' | 'shipment' | 'suppliers' | 'crm' | 'settings' | 'finance' | 'sourcing' | 'factory' | 'reporting' | 'systemLogs' | 'govEInvoice' | 'minimums' | 'help';
+export type View = 'dashboard' | 'financeDashboard' | 'accountStatus' | 'orders' | 'technicalReview' | 'procurement' | 'inventory' | 'shipment' | 'suppliers' | 'crm' | 'settings' | 'finance' | 'sourcing' | 'factory' | 'reporting' | 'systemLogs' | 'govEInvoice' | 'minimums' | 'help';
 export default App;
