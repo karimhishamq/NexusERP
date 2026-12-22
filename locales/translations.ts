@@ -694,6 +694,15 @@ export const translations: Record<string, any> = {
       systemLogs: 'سجلات النظام', govEInvoice: 'الفاتورة الإلكترونية الحكومية',
       minimums: 'الحدود الدنيا', sourcing: 'تسليمات (Sourcing)',
     },
+    // Side menu labels in Arabic (App.tsx navItems ids); the English menu keeps its own labels in App.tsx.
+    sideMenu: {
+      dashboard: 'لوحة التحكم', orders: 'إدارة الطلبات', technicalReview: 'المراجعة الفنية',
+      finance: 'العمليات المالية', sourcing: 'تسليمات (Sourcing)', procurement: 'المشتريات',
+      factory: 'التصنيع', inventory: 'المخزون والمستودع', shipment: 'الشحن',
+      crm: 'جهات اتصال العملاء', suppliers: 'الموردون', accountStatus: 'حالة الحسابات',
+      reporting: 'الربحية', govEInvoice: 'الفاتورة الإلكترونية الحكومية', minimums: 'الحدود الدنيا',
+      systemLogs: 'تدقيق النظام', help: 'مركز المساعدة', settings: 'الإعدادات',
+    },
     finance: {
       tabs: {
         orders: 'الطلبات', history: 'سجل المعاملات',

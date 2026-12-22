@@ -12,7 +12,8 @@ import { DashboardCard } from './components/DashboardCard';
 import { DashboardFinanceCards, AccountStatusView } from './components/FinanceBalances';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule } from './components/FinanceModule';
-import { LanguageProvider } from './contexts/LanguageContext';
+import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
+import { translations } from './locales/translations';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
 import { GovEInvoiceModule } from './components/GovEInvoiceModule';
 import { FactoryModule } from './components/FactoryModule';
@@ -264,6 +265,25 @@ const App: React.FC = () => {
       return roleAllowed && moduleAllowed && !isHidden;
     });
   }, [effectiveRoles, config.modules, isManager]);
+
+  // Side menu language: follows the language chosen on the screen that is open. Only the screens below have a
+  // language switch (each remembers its own choice under nexus_lang_<pageId>); on every other screen the menu is English.
+  const MENU_LANG_PAGE: Partial<Record<View, string>> = {
+    finance: 'finance', accountStatus: 'finance', sourcing: 'sourcing', procurement: 'procurement', factory: 'factory', inventory: 'inventory',
+  };
+  const [menuLangTick, setMenuLangTick] = useState(0);
+  useEffect(() => {
+    const onLangChange = () => setMenuLangTick(n => n + 1);
+    window.addEventListener(LANGUAGE_CHANGE_EVENT, onLangChange);
+    return () => window.removeEventListener(LANGUAGE_CHANGE_EVENT, onLangChange);
+  }, []);
+  const menuLanguage: Language = useMemo(() => {
+    const pageId = MENU_LANG_PAGE[activeView];
+    if (!pageId) return 'en';
+    try { return localStorage.getItem(`nexus_lang_${pageId}`) === 'ar' ? 'ar' : 'en'; } catch { return 'en'; }
+  }, [activeView, menuLangTick]);
+  const menuLabel = (item: { id: string; label: string }) =>
+    menuLanguage === 'ar' ? (translations.ar?.sideMenu?.[item.id] || item.label) : item.label;
 
   // View Access Enforcement: Redirect if activeView is not in navItems (missing permission)
   useEffect(() => {
@@ -847,7 +867,10 @@ const App: React.FC = () => {
               <div className={`w-5 h-5 flex items-center justify-center ${activeView === item.id ? 'text-white' : 'text-slate-500 group-hover:text-blue-400'}`}>
                 <i className={`fa-solid ${item.icon} text-sm`}></i>
               </div>
-              {!effectivelyCollapsed && <span className="font-bold text-[10px] uppercase tracking-widest">{item.label}</span>}
+              {!effectivelyCollapsed && (menuLanguage === 'ar'
+                // Arabic: no uppercase/letter-spacing (spacing breaks the joined Arabic letters), slightly larger to stay readable.
+                ? <span dir="rtl" className="font-bold text-[12px]">{menuLabel(item)}</span>
+                : <span className="font-bold text-[10px] uppercase tracking-widest">{item.label}</span>)}
             </button>
           ))}
         </nav>
