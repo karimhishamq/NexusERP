@@ -12,6 +12,7 @@ import { DashboardCard } from './components/DashboardCard';
 import { DashboardFinanceCards, AccountStatusView } from './components/FinanceBalances';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/FinanceModule';
+import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataMaintenance';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
@@ -285,8 +286,8 @@ const App: React.FC = () => {
   const menuLabel = (item: { id: string; label: string }) =>
     menuLanguage === 'ar' ? (translations.ar?.sideMenu?.[item.id] || item.label) : item.label;
 
-  // Side bar dropdown under Finance Operations: the only way to pick a Finance tab (the in-page tab bar was removed).
-  const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
+  // Side bar dropdowns: Finance Operations and Settings list their page's tabs (the in-page tab bars were removed).
+  const [openSubMenus, setOpenSubMenus] = useState<Record<string, boolean>>({});
   const [financeTab, setFinanceTab] = useState<FinanceTab>('orders');
   const [financeTabRequest, setFinanceTabRequest] = useState<{ tab: FinanceTab; n: number } | undefined>(undefined);
   const financeMenuTabs = useMemo(
@@ -299,6 +300,18 @@ const App: React.FC = () => {
   const openFinanceTab = (tab: FinanceTab) => {
     setFinanceTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
     setActiveView('finance');
+  };
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('modules');
+  const [settingsTabRequest, setSettingsTabRequest] = useState<{ tab: SettingsTab; n: number } | undefined>(undefined);
+  const openSettingsTab = (tab: SettingsTab) => {
+    setSettingsTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('settings');
+  };
+  // One entry per side bar item with a dropdown: its tabs, the open tab, the label and how to open one.
+  // From another screen the item opens its first tab (Orders / Modules), as before.
+  const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void }> = {
+    finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
+    settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
   };
 
   // View Access Enforcement: Redirect if activeView is not in navItems (missing permission)
@@ -775,7 +788,7 @@ const App: React.FC = () => {
       case 'govEInvoice': return <GovEInvoiceModule refreshKey={refreshKey} currentUser={currentUser} />;
       case 'minimums': return <MinimumsModule currentUser={currentUser} refreshKey={refreshKey} />;
       case 'help': return <HelpModule config={config} currentUser={currentUser} />;
-      case 'settings': return <DataMaintenance config={config} onConfigUpdate={setConfig} onRefresh={() => setRefreshKey(p => p + 1)} currentUser={currentUser} isAdmin={hasRole('admin')} />;
+      case 'settings': return <DataMaintenance config={config} onConfigUpdate={setConfig} onRefresh={() => setRefreshKey(p => p + 1)} currentUser={currentUser} isAdmin={hasRole('admin')} requestedTab={settingsTabRequest} onTabChange={setSettingsTab} />;
       default: return null;
     }
   };
@@ -878,7 +891,8 @@ const App: React.FC = () => {
             <React.Fragment key={item.id}>
             <button
               onClick={() => {
-                if (item.id === 'finance') { if (activeView !== 'finance') openFinanceTab('orders'); setFinanceMenuOpen(true); } // from another screen Finance opens on Orders, as before
+                const sub = subMenus[item.id];
+                if (sub) { if (activeView !== item.id) sub.open(sub.tabs[0]); setOpenSubMenus(o => ({ ...o, [item.id]: true })); }
                 else setActiveView(item.id as View);
               }}
               className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all group ${activeView === item.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50' : 'hover:bg-white/5 hover:text-white'}`}
@@ -890,29 +904,29 @@ const App: React.FC = () => {
                 // Arabic: no uppercase/letter-spacing (spacing breaks the joined Arabic letters), slightly larger to stay readable.
                 ? <span dir="rtl" className="font-bold text-[12px]">{menuLabel(item)}</span>
                 : <span className="font-bold text-[10px] uppercase tracking-widest">{item.label}</span>)}
-              {!effectivelyCollapsed && item.id === 'finance' && (
+              {!effectivelyCollapsed && subMenus[item.id] && (
                 <span
                   role="button"
-                  data-testid="sidebar-finance-toggle"
-                  title={financeMenuOpen ? 'Hide Finance tabs' : 'Show Finance tabs'}
-                  onClick={e => { e.stopPropagation(); setFinanceMenuOpen(o => !o); }}
+                  data-testid={`sidebar-${item.id}-toggle`}
+                  title={openSubMenus[item.id] ? 'Hide tabs' : 'Show tabs'}
+                  onClick={e => { e.stopPropagation(); setOpenSubMenus(o => ({ ...o, [item.id]: !o[item.id] })); }}
                   className="ml-auto w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10"
                 >
-                  <i className={`fa-solid ${financeMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
+                  <i className={`fa-solid ${openSubMenus[item.id] ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
                 </span>
               )}
             </button>
-            {item.id === 'finance' && financeMenuOpen && !effectivelyCollapsed && (
-              <div className="ml-9 mt-1 mb-2 pl-3 border-l border-white/10 space-y-0.5" data-testid="sidebar-finance-tabs">
-                {financeMenuTabs.map(tab => (
+            {subMenus[item.id] && openSubMenus[item.id] && !effectivelyCollapsed && (
+              <div className="ml-9 mt-1 mb-2 pl-3 border-l border-white/10 space-y-0.5" data-testid={`sidebar-${item.id}-tabs`}>
+                {subMenus[item.id].tabs.map(tab => (
                   <button
                     key={tab}
-                    data-testid={`sidebar-finance-tab-${tab}`}
-                    onClick={() => openFinanceTab(tab)}
+                    data-testid={`sidebar-${item.id}-tab-${tab}`}
+                    onClick={() => subMenus[item.id].open(tab)}
                     dir={menuLanguage === 'ar' ? 'rtl' : undefined}
-                    className={`w-full px-3 py-2 rounded-xl font-bold transition-all ${menuLanguage === 'ar' ? 'text-right text-[11px]' : 'text-left text-[9px] uppercase tracking-widest'} ${activeView === 'finance' && financeTab === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
+                    className={`w-full px-3 py-2 rounded-xl font-bold transition-all ${menuLanguage === 'ar' ? 'text-right text-[11px]' : 'text-left text-[9px] uppercase tracking-widest'} ${activeView === item.id && subMenus[item.id].current === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
                   >
-                    {financeTabLabel(tab)}
+                    {subMenus[item.id].label(tab)}
                   </button>
                 ))}
               </div>

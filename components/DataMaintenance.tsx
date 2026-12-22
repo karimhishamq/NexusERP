@@ -27,9 +27,13 @@ interface DataMaintenanceProps {
   onRefresh: () => void;
   currentUser: User;
   isAdmin: boolean;
+  // Side bar dropdown (App.tsx): open this tab; n changes on every click, so the same tab can be picked again.
+  requestedTab?: { tab: SettingsTab; n: number };
+  // Tells App.tsx which tab is open, so the side bar dropdown can highlight it.
+  onTabChange?: (tab: SettingsTab) => void;
 }
 
-type SettingsTab = 'modules' | 'thresholds' | 'groups' | 'users' | 'intelligence' | 'integrations' | 'email' | 'ledger' | 'cnp' | 'data' | 'help' | 'apikeys';
+export type SettingsTab = 'modules' | 'thresholds' | 'groups' | 'users' | 'intelligence' | 'integrations' | 'email' | 'ledger' | 'cnp' | 'data' | 'help' | 'apikeys';
 
 // R37 (v1.0001249): the relay (mail) settings shown by the Relay Node tab, without any password (the server never sends it).
 type RelayDraft = { smtpServer: string; smtpPort: number; username: string; senderName: string; senderEmail: string; useSsl: boolean };
@@ -44,8 +48,15 @@ const relayNorm = (v: any) => String(v).trim().toLowerCase();
 // field then means "keep the saved one" (the server keeps it), so the page must not fall back to a built-in default for it.
 const savedOrDefault = (value: any, isSet: any, fallback: any) => (value ? value : (isSet ? '' : fallback));
 
-export const DataMaintenance: React.FC<DataMaintenanceProps> = ({ config, onConfigUpdate, onRefresh, currentUser, isAdmin }) => {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('modules');
+// The Settings tabs, in display order, listed in the side bar dropdown under Settings (App.tsx).
+export const SETTINGS_TABS: SettingsTab[] = ['modules', 'thresholds', 'ledger', 'cnp', 'groups', 'users', 'intelligence', 'integrations', 'email', 'apikeys', 'data', 'help'];
+export const settingsTabLabel = (tab: SettingsTab): string =>
+  tab === 'email' ? 'Relay Node' : tab === 'intelligence' ? 'AI Engine' : tab === 'integrations' ? 'Integrations' : tab === 'apikeys' ? 'API Keys' : tab === 'help' ? 'Help' : tab === 'cnp' ? 'CnP accounts' : tab;
+
+export const DataMaintenance: React.FC<DataMaintenanceProps> = ({ config, onConfigUpdate, onRefresh, currentUser, isAdmin, requestedTab, onTabChange }) => {
+  const [activeTab, setActiveTab] = useState<SettingsTab>(requestedTab?.tab || 'modules');
+  useEffect(() => { if (requestedTab) setActiveTab(requestedTab.tab); }, [requestedTab?.tab, requestedTab?.n]);
+  useEffect(() => { onTabChange?.(activeTab); }, [activeTab]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info', text: string } | null>(null);
   const { language } = useLanguage(); // R36 B3c: refusal text of a ledger account name in the screen language
@@ -1381,14 +1392,7 @@ export const DataMaintenance: React.FC<DataMaintenanceProps> = ({ config, onConf
       )}
 
       <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
-        <div className="flex border-b border-slate-100 bg-slate-50/50 overflow-x-auto custom-scrollbar">
-          {(['modules', 'thresholds', 'ledger', 'cnp', 'groups', 'users', 'intelligence', 'integrations', 'email', 'apikeys', 'data', 'help'] as const).map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)} data-testid={`settings-tab-${tab}`} className={`px-10 py-5 text-[10px] font-black uppercase tracking-[0.2em] transition-all relative whitespace-nowrap ${activeTab === tab ? 'text-blue-600 bg-white' : 'text-slate-400 hover:text-slate-600'}`}>
-              {tab === 'email' ? 'Relay Node' : tab === 'intelligence' ? 'AI Engine' : tab === 'integrations' ? 'Integrations' : tab === 'apikeys' ? 'API Keys' : tab === 'help' ? 'Help' : tab === 'cnp' ? 'CnP accounts' : tab}
-              {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600"></div>}
-            </button>
-          ))}
-        </div>
+        {/* The Settings tabs are picked from the side bar (Settings dropdown in App.tsx); the tab bar was removed here. */}
 
         <div className="p-10">
           {activeTab === 'modules' && (
