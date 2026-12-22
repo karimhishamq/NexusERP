@@ -13,6 +13,7 @@ import { DashboardFinanceCards, AccountStatusView } from './components/FinanceBa
 import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/FinanceModule';
 import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataMaintenance';
+import { InventoryTab, visibleInventoryTabs } from './components/InventoryModule';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
@@ -307,11 +308,23 @@ const App: React.FC = () => {
     setSettingsTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
     setActiveView('settings');
   };
-  // One entry per side bar item with a dropdown: its tabs, the open tab, the label and how to open one.
-  // From another screen the item opens its first tab (Orders / Modules), as before.
-  const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void }> = {
+  const [inventoryTab, setInventoryTab] = useState<InventoryTab>('inventory');
+  const [inventoryTabRequest, setInventoryTabRequest] = useState<{ tab: InventoryTab; n: number } | undefined>(undefined);
+  const [inventoryBadges, setInventoryBadges] = useState<Partial<Record<InventoryTab, number>>>({});
+  const openInventoryTab = (tab: InventoryTab) => {
+    setInventoryTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('inventory');
+  };
+  // Same texts as the old Inventory tab bar, in the side menu language.
+  const inventoryTabLabel = (tab: InventoryTab) =>
+    tab === 'opening' ? (menuLanguage === 'ar' ? 'الرصيد الافتتاحي' : 'Opening Balance')
+      : (translations[menuLanguage]?.inventory?.tabs?.[tab] || translations.en?.inventory?.tabs?.[tab] || tab);
+  // One entry per side bar item with a dropdown: its tabs, the open tab, the label, how to open one and optional counts.
+  // From another screen the item opens its first tab (Orders / Modules / Inventory), as before.
+  const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void; badges?: Record<string, number | undefined> }> = {
     finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
     settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
+    inventory: { tabs: visibleInventoryTabs(config.settings), current: inventoryTab, label: t => inventoryTabLabel(t as InventoryTab), open: t => openInventoryTab(t as InventoryTab), badges: inventoryBadges },
   };
 
   // View Access Enforcement: Redirect if activeView is not in navItems (missing permission)
@@ -778,7 +791,7 @@ const App: React.FC = () => {
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'factory': return <FactoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
-      case 'inventory': return <InventoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} userRoles={effectiveRoles} />;
+      case 'inventory': return <InventoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} userRoles={effectiveRoles} requestedTab={inventoryTabRequest} onTabChange={setInventoryTab} onTabBadges={setInventoryBadges} />;
       case 'shipment': return <ShipmentModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'suppliers': return <SupplierModule currentUser={currentUser} userRoles={effectiveRoles} refreshKey={refreshKey} config={config} />;
       case 'crm': return <CRMModule refreshKey={refreshKey} currentUser={currentUser} />;
@@ -927,6 +940,9 @@ const App: React.FC = () => {
                     className={`w-full px-3 py-2 rounded-xl font-bold transition-all ${menuLanguage === 'ar' ? 'text-right text-[11px]' : 'text-left text-[9px] uppercase tracking-widest'} ${activeView === item.id && subMenus[item.id].current === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
                   >
                     {subMenus[item.id].label(tab)}
+                    {(subMenus[item.id].badges?.[tab] || 0) > 0 && (
+                      <span className={`${menuLanguage === 'ar' ? 'mr-2' : 'ml-2'} px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[8px]`} data-testid={`sidebar-${item.id}-badge-${tab}`}>{subMenus[item.id].badges?.[tab]}</span>
+                    )}
                   </button>
                 ))}
               </div>

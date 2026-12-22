@@ -8,7 +8,12 @@ import { useLanguage, LanguageProvider } from '../contexts/LanguageContext';
 import { LanguageToggle } from './LanguageToggle';
 import { InventoryOpeningBalance } from './InventoryOpeningBalance';
 
-type InventoryTab = 'inventory' | 'reception' | 'hub' | 'dispatch' | 'opening';
+export type InventoryTab = 'inventory' | 'reception' | 'hub' | 'dispatch' | 'opening';
+// The Inventory tabs, in display order, listed in the side bar dropdown under Inventory & Hub (App.tsx).
+export const INVENTORY_TABS: InventoryTab[] = ['inventory', 'reception', 'hub', 'dispatch', 'opening'];
+// Opening Balance is hidden when the admin switches it off in Settings (R50, showInventoryOpeningTab; shown when not stored).
+export const visibleInventoryTabs = (settings: any): InventoryTab[] =>
+  INVENTORY_TABS.filter(tab => tab !== 'opening' || settings?.showInventoryOpeningTab !== false);
 type InventorySubTab = 'component-stock' | 'product-stock' | 'total-stock';
 type StockMetricFilter = 'total' | 'linked' | 'reserved' | 'stocked' | 'free';
 
@@ -25,6 +30,12 @@ interface InventoryModuleProps {
   currentUser: User;
   // ERP-R49-NONCRIT N1: the user's effective roles (own roles plus the roles of his groups, as App and the server resolve them)
   userRoles?: string[];
+  // Side bar dropdown (App.tsx): open this tab; n changes on every click, so the same tab can be picked again.
+  requestedTab?: { tab: InventoryTab; n: number };
+  // Tells App.tsx which tab is open, so the side bar dropdown can highlight it.
+  onTabChange?: (tab: InventoryTab) => void;
+  // Tells App.tsx the waiting counts the old tab bar showed (reception / hub / dispatch), shown in the side bar dropdown.
+  onTabBadges?: (badges: Partial<Record<InventoryTab, number>>) => void;
 }
 
 const ThresholdTimer: React.FC<{ order: CustomerOrder, limitHrs: number }> = ({ order, limitHrs }) => {
@@ -899,10 +910,12 @@ const ReceptionCountdown: React.FC<{ targetDate?: string }> = ({ targetDate }) =
   );
 };
 
-const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshKey, currentUser, userRoles }) => {
+const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshKey, currentUser, userRoles, requestedTab, onTabChange, onTabBadges }) => {
   const { t, language } = useLanguage();
   const isAr = language === 'ar';
-  const [activeTab, setActiveTab] = useState<InventoryTab>('inventory');
+  const [activeTab, setActiveTab] = useState<InventoryTab>(requestedTab?.tab || 'inventory');
+  useEffect(() => { if (requestedTab) setActiveTab(requestedTab.tab); }, [requestedTab?.tab, requestedTab?.n]);
+  useEffect(() => { onTabChange?.(activeTab); }, [activeTab]);
   // R50: the admin may hide the inventory opening balance tab (Settings showInventoryOpeningTab; shown when not stored)
   const r50Shown = (config.settings as any)?.showInventoryOpeningTab !== false;
   const [inventorySubTab, setInventorySubTab] = useState<InventorySubTab>('component-stock');
@@ -1568,25 +1581,16 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
     return !isNaN(inputQty) && inputQty > 0 && inputQty <= leftToReceive;
   }, [pendingConfirm, receivedQtyInput]);
 
+  // The waiting counts the old tab bar showed as badges, now shown next to the tabs in the side bar dropdown.
+  useEffect(() => {
+    onTabBadges?.({ reception: transitComponents.length, hub: finishedGoodsAwaitingHub.length, dispatch: invoicedAwaitingDispatch.length });
+  }, [transitComponents.length, finishedGoodsAwaitingHub.length, invoicedAwaitingDispatch.length]);
+
   return (
     <div className="space-y-6" dir={isAr ? 'rtl' : 'ltr'}>
       <div className="flex items-center gap-3">
         <LanguageToggle />
-        <div className="flex flex-wrap gap-1 p-1 bg-slate-200 rounded-2xl w-fit">
-          {(['inventory', 'reception', 'hub', 'dispatch', 'opening'] as const).filter(tab => tab !== 'opening' || r50Shown).map(tab => (
-            <button
-              key={tab}
-              data-testid={`inventory-tab-${tab}`}
-              onClick={() => setActiveTab(tab)}
-              className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              {tab === 'reception' && transitComponents.length > 0 && <span className={`${isAr ? 'ml-2' : 'mr-2'} px-1.5 py-0.5 bg-rose-500 text-white rounded-full`}>{transitComponents.length}</span>}
-              {tab === 'hub' && finishedGoodsAwaitingHub.length > 0 && <span className={`${isAr ? 'ml-2' : 'mr-2'} px-1.5 py-0.5 bg-amber-500 text-white rounded-full`}>{finishedGoodsAwaitingHub.length}</span>}
-              {tab === 'dispatch' && invoicedAwaitingDispatch.length > 0 && <span className={`${isAr ? 'ml-2' : 'mr-2'} px-1.5 py-0.5 bg-sky-500 text-white rounded-full animate-bounce`}>{invoicedAwaitingDispatch.length}</span>}
-              {tab === 'inventory' ? t('inventory.tabs.inventory') : tab === 'reception' ? t('inventory.tabs.reception') : tab === 'hub' ? t('inventory.tabs.hub') : tab === 'opening' ? (isAr ? 'الرصيد الافتتاحي' : 'Opening Balance') : t('inventory.tabs.dispatch')}
-            </button>
-          ))}
-        </div>
+        {/* The Inventory tabs are picked from the side bar (Inventory & Hub dropdown in App.tsx); the tab bar was removed here. */}
       </div>
 
       {/* R50: Inventory > Opening Balance (hidden when the admin switches it off in Settings) */}
