@@ -9,6 +9,13 @@ export const translations: Record<string, any> = {
       hintValue: 'order value', hintOwed: 'still owed',
       orderOne: '{{count}} order', orderMany: '{{count}} orders',
       filterBanner: 'Finance Dashboard: showing {{count}} {{slice}} order(s)', clearFilter: 'Clear filter',
+      // v1.0001356: supplier pie (supplier POs by payment state) and its filter banner on Finance > Supplier Reporting
+      ordersTitle: 'Customer orders', suppliersTitle: 'Supplier POs',
+      supplierIntro: 'Supplier POs by payment state, as in Finance > Supplier Reporting (incl. VAT). Overdue = still owed more than {{days}} days after the PO was fully received. Paid shows the PO value; the other slices show the amount still owed. Click a slice to open those POs.',
+      supplierChartLabel: 'Supplier POs by payment state',
+      supplierSlices: { paid: 'Paid', overdue: 'Overdue', not_due: 'Not due' },
+      hintPoValue: 'PO value', poOne: '{{count}} PO', poMany: '{{count}} POs',
+      supplierFilterBanner: 'Finance Dashboard: showing {{count}} {{slice}} supplier PO(s)',
     },
     // R48 Finance > CnP positions: analysis kinds (design erp-cnp-r48-design.md 3.5); one label per kind, used by the CnP tab, print and Excel
     cnpDims: {
@@ -670,6 +677,13 @@ export const translations: Record<string, any> = {
       hintValue: 'قيمة الطلب', hintOwed: 'المبلغ المتبقي',
       orderOne: '{{count}} طلب', orderMany: '{{count}} طلبات',
       filterBanner: 'لوحة المالية: عرض {{count}} من الطلبات ({{slice}})', clearFilter: 'إلغاء التصفية',
+      // v1.0001356: مخطط الموردين وشريط التصفية في المالية > تقارير الموردين
+      ordersTitle: 'طلبات العملاء', suppliersTitle: 'أوامر شراء الموردين',
+      supplierIntro: 'أوامر شراء الموردين حسب حالة السداد، كما في المالية > تقارير الموردين (شاملة ضريبة القيمة المضافة). متأخر السداد = مبلغ متبقٍ بعد مرور أكثر من {{days}} يوماً على استلام أمر الشراء بالكامل. المسدد يعرض قيمة أمر الشراء، وباقي الأجزاء تعرض المبلغ المتبقي. اضغط على أي جزء لفتح أوامر الشراء هذه.',
+      supplierChartLabel: 'أوامر شراء الموردين حسب حالة السداد',
+      supplierSlices: { paid: 'مسدد', overdue: 'متأخر السداد', not_due: 'غير مستحق بعد' },
+      hintPoValue: 'قيمة أمر الشراء', poOne: '{{count}} أمر شراء', poMany: '{{count}} أوامر شراء',
+      supplierFilterBanner: 'لوحة المالية: عرض {{count}} من أوامر شراء الموردين ({{slice}})',
     },
     // R48: أنواع التحليل في تبويب التكلفة والربح
     cnpDims: {

@@ -1632,6 +1632,57 @@ const persistenceHealth = () => {
     };
 };
 
+// v1.0001356: a supplier PO part keeps the date it was first received (comp.receivedAt), for the Finance Dashboard supplier pie
+// (overdue = still owed 30 days after receipt). Stamped here, on every save, so every way a part gets received is covered; a later
+// status change (RECEIVED -> STOCKED -> RESERVED ...) never moves it. Received = the Supplier PO list test (components/supplierPoRows.ts):
+// kept delivered PO, status RECEIVED / STOCKED, or received quantity >= PO quantity. A part sent back before receipt (NEW ... ORDERED,
+// CANCELLED) loses the date, so a new receipt dates again. A save that dropped the date (an older copy of the order) gets it back from
+// poReceivedAtSeen. Parts received before this version: the date of their last status change (statusUpdatedAt), fixed from then on.
+const PO_BEFORE_RECEIPT_ST = ['NEW', 'PENDING_OFFER', 'RFP_SENT', 'AWARDED', 'ORDERED', 'ORDERED_FOR_STOCK', 'CANCELLED'];
+const poReceivedAtSeen = new Map(); // db path -> Map(orderId|partId -> ISO date)
+const isKeptPoPart = (c) => Boolean(c.poNumber && (c.keptOnOrderCancel || c.keptOnPoRevert || c.lastAction === 'KEPT_ON_ORDER_CANCEL') && !['CANCELLED', 'NEW', 'PENDING_OFFER', 'RFP_SENT', 'AWARDED'].includes(String(c.status || '').toUpperCase()));
+const eachSupplierPoPart = (db, fn) => {
+  const orders = Array.isArray(db && db.orders) ? db.orders : [];
+  const idx = ownRowAllocIndex(orders);
+  orders.forEach(o => {
+    if (!o || typeof o !== 'object') return;
+    const parts = [];
+    (Array.isArray(o.items) ? o.items : []).forEach(it => { if (it && Array.isArray(it.components)) it.components.forEach(c => parts.push(c)); });
+    if (Array.isArray(o.keptSupplierPos)) o.keptSupplierPos.forEach(c => parts.push(c));
+    parts.forEach(c => {
+      if (!c || typeof c !== 'object' || c.id == null || !(c.supplierId || c.supplierName) || isTakenFromStockEntry(c)) return;
+      fn(o, c, idx, `${o.id}|${c.id}`);
+    });
+  });
+};
+const poPartReceived = (idx, o, c) => {
+  if (isKeptPoPart(c) || c.status === 'RECEIVED' || c.status === 'STOCKED') return true;
+  const poQty = (Number(c.quantity) || 0) + (Number(heldAwayQty(idx, o, c)) || 0);
+  return poQty > 0 && (Number(c.receivedQty) || 0) >= poQty;
+};
+const stampPoReceivedAt = (data, targetPath) => {
+  if (!data || !Array.isArray(data.orders)) return;
+  const now = new Date().toISOString();
+  let seen = poReceivedAtSeen.get(targetPath);
+  if (!seen) {
+    seen = new Map();
+    poReceivedAtSeen.set(targetPath, seen);
+    try {
+      if (fs.existsSync(targetPath)) eachSupplierPoPart(JSON.parse(fs.readFileSync(targetPath, 'utf8')), (o, c, idx, k) => {
+        if (c.receivedAt) seen.set(k, c.receivedAt);
+        else if (poPartReceived(idx, o, c)) seen.set(k, c.statusUpdatedAt || now);
+      });
+    } catch { /* unreadable file: dates start from this save */ }
+  }
+  eachSupplierPoPart(data, (o, c, idx, k) => {
+    if (!isKeptPoPart(c) && PO_BEFORE_RECEIPT_ST.includes(String(c.status || '').toUpperCase())) { delete c.receivedAt; seen.delete(k); return; }
+    if (!poPartReceived(idx, o, c)) { if (c.receivedAt) seen.set(k, c.receivedAt); return; }
+    const at = c.receivedAt || seen.get(k) || now;
+    c.receivedAt = at;
+    seen.set(k, at);
+  });
+};
+
 // opts.force: restore / wipe routes; skips the shrink guard and the read-only refusal.
 const writeDb = (data, customPath = null, opts = {}) => {
   const targetPath = customPath || DB_PATH;
@@ -1651,6 +1702,7 @@ const writeDb = (data, customPath = null, opts = {}) => {
     }
   }
   const bakPath = targetPath + '.local.bak';
+  try { stampPoReceivedAt(data, targetPath); } catch (e) { console.error('[receivedAt] stamp skipped:', e && e.message); } // v1.0001356
   const content = JSON.stringify(data, null, 2);
   try {
     const tmpPath = targetPath + '.tmp';

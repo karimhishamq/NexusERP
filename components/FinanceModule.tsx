@@ -31,6 +31,7 @@ import type { CnpAccount, CnpLine, CnpNature, CnpLedgerTags } from '../types'; /
 import { CnpTagChips, dimKindLabel } from './CnpLinesEditor'; // R48 release 2 (WP-D): Ledger list chips of every analysis kind
 import { kindOfValueId } from '../shared/cnp';
 import { CnpEntryEditModal, cnpAccountName } from './CnpEntryEditModal'; // R47 WP3
+import { buildSupplierPoRows } from './supplierPoRows'; // v1.0001356
 import { LedgerEntryModal } from './LedgerEntryModal'; // R47 WP2: the new Ledger > Add entry popup (payer, receiver, CnP lines)
 import { CnpPositionsView } from './CnpPositionsView'; // R47 WP4: Finance > CnP positions
 import { CnpAccountsEditor, cnpCanEdit } from './CnpAccountsEditor';
@@ -131,7 +132,7 @@ interface FinanceModuleProps {
   refreshKey?: number;
   currentUser: User;
   // v1.0001354: a Finance Dashboard slice; the Orders tab shows only its orders (Active / Fulfilled scope ignored) until cleared
-  dashboardFilter?: { slice: string; label: string; orderIds: string[] } | null;
+  dashboardFilter?: { slice: string; label: string; orderIds: string[]; poIds?: string[] } | null; // v1.0001356: poIds = a supplier pie slice (Supplier Reporting > Supplier PO Orders)
   onClearDashboardFilter?: () => void;
 }
 
@@ -2306,8 +2307,9 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   const [orderMetricFilter, setOrderMetricFilter] = useState<OrderMetricFilter>('gross_revenue');
   const [orderListScope, setOrderListScope] = useState<'active' | 'fulfilled'>('active'); // R38 B11 (row 43)
   // v1.0001354: arriving from a Finance Dashboard slice opens the Orders tab
-  useEffect(() => { if (dashboardFilter) setActiveTab('orders'); }, [dashboardFilter]);
-  const dashboardIds = useMemo(() => dashboardFilter ? new Set(dashboardFilter.orderIds) : null, [dashboardFilter]);
+  useEffect(() => { if (!dashboardFilter) return; if (dashboardFilter.poIds) { setActiveTab('supplier_reporting'); setSupplierPoViewMode('orders'); } else setActiveTab('orders'); }, [dashboardFilter]); // v1.0001356: a supplier slice opens Supplier PO Orders
+  const dashboardIds = useMemo(() => dashboardFilter && !dashboardFilter.poIds ? new Set(dashboardFilter.orderIds) : null, [dashboardFilter]);
+  const dashboardPoIds = useMemo(() => dashboardFilter && dashboardFilter.poIds ? new Set(dashboardFilter.poIds) : null, [dashboardFilter]); // v1.0001356
 
   const toggleOrderExpand = (orderId: string) => {
     setExpandedOrderIds(prev => ({
@@ -3003,220 +3005,11 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   }, [suppliers, orders, supplierPayments]);
 
   // Master aggregation of Supplier Purchase Orders across all active customer orders
-  const supplierPOsList = useMemo(() => {
-    const allocView = supplierAllocViewAP((orders || []) as any[], (supplierPayments || []) as any[]); // v1.0001341 round 2 (ERP-1341-F1)
-    const posMap = new Map<string, {
-      id: string;
-      orderId: string;
-      orderNumber: string;
-      customerReferenceNumber: string;
-      customerName: string;
-      supplierId: string;
-      supplierName: string;
-      poNumber: string;
-      components: any[];
-      netValue: number;
-      taxAmount: number;
-      grossTotal: number;
-      totalOrderedQty: number;
-      totalReceivedQty: number;
-      receivedComponentsCount: number;
-      totalComponentsCount: number;
-      receiptStatus: 'ALL_RECEIVED' | 'PARTIALLY_RECEIVED' | 'PENDING_DELIVERY';
-      paidAmount: number;
-      balanceDue: number;
-      isOverpaid: boolean;
-      isSettled: boolean;
-      payments: any[];
-      isExtension?: boolean;
-      paidUnreceivedQty?: number;
-      paidUnreceivedValue?: number;
-      isKept?: boolean;
-      isKeptRevert?: boolean;
-    }>();
-
-    // v1.0001219 (validator pass 4, item 3): a supplier PO that an order cancel kept because the supplier delivered on it is listed too
-    // (read-only), isKeptPo (module level, shared with the AP master table since v1.0001332 round 2)
-    const allocOwnRows = ownRowAllocIndex(orders || []); // ERP-ALLOC-DUPBLOCK
-    (orders || []).forEach(o => {
-      const rejected = o.status === OrderStatus.REJECTED;
-      const lineGroups: { it: any; comps: any[] }[] = (o.items || []).map(it => ({ it, comps: (it.components || []).filter((c: any) => !rejected || isKeptPo(c)) }));
-      const keptOff = ((o as any).keptSupplierPos || []).filter((c: any) => isKeptPo(c));
-      if (keptOff.length) lineGroups.push({ it: { description: keptOff[0].keptFromItemDescription || '' }, comps: keptOff });
-      lineGroups.forEach(({ it, comps }) => {
-        comps.forEach((c: any) => {
-          if (!c.supplierId && !c.supplierName) return;
-          const rowStatus = partStatusAP(allocOwnRows, o, c); // v1.0001341 round 3 (ERP-1341-R3): an older used-up stock part reads DEPLETED (filter and row)
-          if (['CANCELLED', 'NEW', 'PENDING_OFFER', 'RFP_SENT', 'AWARDED'].includes(rowStatus)) return;
-          // ERP-ALLOC-DUPBLOCK: goods allocated out of RECEIVED stock are no purchase of this order (the server AP, supplier ledger and
-          // supplier payments never count them); the PO stays with the stock part, which counts them through heldAwayQty below
-          if (isTakenFromStockEntry(c)) return;
-          const kept = isKeptPo(c);
-
-          // second gap fix (sweep): a stored supplier name or PO number that is not text (object, number) is read through plainText
-          // (an object blanked Finance at sign-in, a number threw on .trim); stored text reads exactly as before
-          const cSupName = plainText(c.supplierName);
-          const sId = c.supplierId || (suppliers || []).find(s => cSupName !== '' && s.name?.trim().toLowerCase() === cSupName.trim().toLowerCase())?.id || 'unknown';
-          const sName = cSupName || (suppliers || []).find(s => s.id === c.supplierId)?.name || 'Unknown Supplier';
-          const poNum = plainText(c.poNumber).trim() || 'NO_PO';
-          // v1.0001340 (ERP-1340-F1): the delivered part a PO revert kept is its own read-only row (the live parts of that PO keep their actions)
-          const groupKey = `${o.id}__${sId}__${poNum}${c.keptOnPoRevert ? '__kept_rv' : ''}`;
-
-          // ERP-ALLOC-DUPBLOCK: a stock part's PO also holds the units allocated away from it as received stock (0 for a part never allocated)
-          const heldAway = heldAwayQty(allocOwnRows, o, c);
-          const poQty = numOf(c.quantity) + heldAway;
-          const net = poQty * numOf(c.unitCost); // second gap fix (sweep): text figures read as numbers or 0, never added as text
-          const taxRate = compTaxPctAP(c, 0); // same reading as before (missing 14, null 0, unreadable 0), now from one shared place
-          const tax = net * (taxRate / 100);
-          const gross = net + tax;
-          const recQty = kept ? numOf(c.quantity) : numOf(c.receivedQty);
-          const isRec = kept || c.status === 'RECEIVED' || c.status === 'STOCKED' || (recQty >= poQty && poQty > 0);
-          const itemDesc = plainText((c as any).keptFromItemDescription) || plainText(it.description); // gap fix: stored text only
-
-          if (!posMap.has(groupKey)) {
-            posMap.set(groupKey, {
-              id: groupKey,
-              orderId: o.id,
-              orderNumber: o.internalOrderNumber,
-              customerReferenceNumber: o.customerReferenceNumber || o.internalOrderNumber,
-              customerName: o.customerName,
-              supplierId: sId,
-              supplierName: sName,
-              poNumber: poNum === 'NO_PO' ? 'N/A' : poNum,
-              components: [],
-              netValue: 0,
-              taxAmount: 0,
-              grossTotal: 0,
-              totalOrderedQty: 0,
-              totalReceivedQty: 0,
-              receivedComponentsCount: 0,
-              totalComponentsCount: 0,
-              receiptStatus: 'PENDING_DELIVERY',
-              paidAmount: 0,
-              balanceDue: 0,
-              isOverpaid: false,
-              isSettled: false,
-              payments: [],
-              isExtension: false,
-              paidUnreceivedQty: 0,
-              paidUnreceivedValue: 0,
-              isKept: false
-            });
-          }
-
-          const po = posMap.get(groupKey)!;
-          if (kept) po.isKept = true;
-          if (kept && c.keptOnPoRevert) po.isKeptRevert = true;
-          po.components.push({
-            ...c,
-            ...(rowStatus !== c.status ? { status: rowStatus } : {}),
-            parentItemDesc: itemDesc,
-            netCost: net,
-            taxRate,
-            taxAmount: tax,
-            grossCost: gross,
-            receivedQty: recQty,
-            isReceived: isRec,
-            ...(heldAway > 0 ? { allocPoQty: poQty, heldAwayQty: heldAway } : {}) // ERP-ALLOC-DUPBLOCK: the row shows the PO quantity
-          });
-          po.netValue += net;
-          po.taxAmount += tax;
-          po.grossTotal += gross;
-          po.totalOrderedQty += poQty;
-          po.totalReceivedQty += recQty;
-          po.totalComponentsCount += 1;
-          if (isRec) po.receivedComponentsCount += 1;
-        });
-      });
-    });
-
-    // Compute fulfillment status and allocate payments per PO
-    return Array.from(posMap.values()).map(po => {
-      // 1. Receipt status
-      if (po.totalComponentsCount > 0 && po.receivedComponentsCount === po.totalComponentsCount) {
-        po.receiptStatus = 'ALL_RECEIVED';
-      } else if (po.totalReceivedQty >= po.totalOrderedQty && po.totalOrderedQty > 0) {
-        po.receiptStatus = 'ALL_RECEIVED';
-      } else if (po.totalReceivedQty > 0 || po.receivedComponentsCount > 0) {
-        po.receiptStatus = 'PARTIALLY_RECEIVED';
-      } else {
-        po.receiptStatus = 'PENDING_DELIVERY';
-      }
-
-      // 2. Payments & Allocations
-      // v1.0001341 round 2 (ERP-1341-F1): the payments' allocations as they count (shared/arap.js supplierAllocViewAP, as the AP and the
-      // supplier ledger read them: money on an entry taken from stock counts on its stock part, a paid stock PO covers its in-transit entries)
-      const compIds = new Set(po.components.map(c => String(c.id)));
-      let paid = 0;
-      const matchedPayments: any[] = [];
-
-      (supplierPayments || []).forEach(sp => {
-        const matchesSupplier = sp.supplierId === po.supplierId || sp.supplierName?.toLowerCase() === po.supplierName.toLowerCase();
-        if (!matchesSupplier) return;
-
-        let allocSum = 0;
-        const spAllocs = viewAllocationsOfAP(allocView, sp);
-        spAllocs.forEach((a: any) => {
-          if (compIds.has(String(a.componentId))) {
-            allocSum += numOf(a.amount); // odd-tax fix: added as a number, never joined as text
-          }
-        });
-
-        if (allocSum > 0) {
-          paid += allocSum;
-          matchedPayments.push({
-            ...sp,
-            allocatedToThisPo: allocSum,
-            viewAllocations: spAllocs
-          });
-        } else if ((!sp.allocations || sp.allocations.length === 0) && sp.orderId === po.orderId && (sp.poNumber === po.poNumber || po.poNumber === 'N/A')) {
-          paid += numOf(sp.amount); // odd-tax fix
-          matchedPayments.push({
-            ...sp,
-            allocatedToThisPo: sp.amount
-          });
-        }
-      });
-
-      po.paidAmount = Math.round(paid * 100) / 100;
-      po.balanceDue = Math.max(0, Math.round((po.grossTotal - po.paidAmount) * 100) / 100);
-      po.isSettled = po.grossTotal > 0 && po.paidAmount >= po.grossTotal - 0.05;
-      po.isOverpaid = po.paidAmount > po.grossTotal + 0.05;
-      po.payments = matchedPayments;
-
-      // 3. PO Extension & Paid-Unreceived Qty tracking
-      po.isExtension = po.components.some((c: any) => c.isExtension);
-
-      // Compute allocated paid amount and paid-unreceived qty for each component
-      po.components.forEach((c: any) => {
-        let compPaid = 0;
-        (matchedPayments || []).forEach(sp => {
-          (sp.viewAllocations || sp.allocations || []).forEach((a: any) => { // v1.0001341 round 2: as they count
-            if (String(a.componentId) === String(c.id)) compPaid += numOf(a.amount); // odd-tax fix
-          });
-        });
-        if (compPaid === 0 && po.components.length === 1) {
-          compPaid = po.paidAmount;
-        }
-        c.allocatedPaidAmount = Math.round(compPaid * 100) / 100;
-        const grossUnitCost = numOf(c.unitCost) * (1 + ((c.taxRate !== undefined ? c.taxRate : 14) / 100)); // odd-tax fix: object cost = 0
-        const paidUnits = grossUnitCost > 0 ? (compPaid / grossUnitCost) : 0;
-        c.paidUnits = Math.round(paidUnits * 1000) / 1000;
-        const recQty = c.receivedQty || 0;
-        const compPaidUnrecQty = Math.max(0, Math.round((c.paidUnits - recQty) * 1000) / 1000);
-        c.paidUnreceivedQty = compPaidUnrecQty;
-        c.paidUnreceivedValue = Math.round(compPaidUnrecQty * grossUnitCost * 100) / 100;
-      });
-
-      po.paidUnreceivedQty = Math.round(po.components.reduce((sum: number, c: any) => sum + (c.paidUnreceivedQty || 0), 0) * 1000) / 1000;
-      po.paidUnreceivedValue = Math.round(po.components.reduce((sum: number, c: any) => sum + (c.paidUnreceivedValue || 0), 0) * 100) / 100;
-
-      return po;
-    }).sort((a, b) => b.orderNumber.localeCompare(a.orderNumber));
-  }, [orders, suppliers, supplierPayments]);
+  const supplierPOsList = useMemo(() => buildSupplierPoRows(orders as any[], suppliers as any[], supplierPayments as any[]), [orders, suppliers, supplierPayments]); // v1.0001356: components/supplierPoRows.ts (moved unchanged)
 
   const filteredSupplierPOs = useMemo(() => {
     return supplierPOsList.filter(po => {
+      if (dashboardPoIds && !dashboardPoIds.has(po.id)) return false; // v1.0001356: Finance Dashboard supplier slice
       // Metric filter from summary cards
       if (supplierMetricFilter === 'vat' && !(po.taxAmount > 0.001)) return false;
       if (supplierMetricFilter === 'delivered' && !(po.totalReceivedQty > 0 || po.receivedComponentsCount > 0 || po.receiptStatus === 'ALL_RECEIVED' || po.receiptStatus === 'PARTIALLY_RECEIVED')) return false;
@@ -3251,7 +3044,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
       return true;
     });
-  }, [supplierPOsList, supplierMetricFilter, supplierPoSearchQuery, supplierPoStatusFilter, supplierPoPaymentFilter]);
+  }, [supplierPOsList, supplierMetricFilter, supplierPoSearchQuery, supplierPoStatusFilter, supplierPoPaymentFilter, dashboardPoIds]);
 
   // R36 batch B2: supplier money paid but not yet allocated to a PO (unallocated advances; refunds and corrections already lowered them)
   const supplierUnallocatedTotal = useMemo(() => Math.round((supplierPayments || []).reduce((t: number, p: any) => t + ((p && !p.isRefund && !p.isOpening) ? Math.max(0, Number(p.unallocatedAdvance) || 0) : 0), 0) * 100) / 100, [supplierPayments]);
@@ -5940,6 +5733,12 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
       {activeTab === 'supplier_reporting' ? (
         <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-x-auto min-h-[60vh] p-8 space-y-8">
+          {dashboardFilter && dashboardFilter.poIds && ( /* v1.0001356: Finance Dashboard supplier slice */
+            <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-blue-50 border border-blue-200" data-testid="finance-dashboard-supplier-filter">
+              <span className="text-xs font-bold text-blue-800"><i className="fa-solid fa-chart-pie me-2"></i>{t('financeDashboard.supplierFilterBanner', { count: String(dashboardFilter.poIds.length), slice: t(`financeDashboard.supplierSlices.${dashboardFilter.slice}`) || dashboardFilter.label })}</span>
+              <button type="button" onClick={() => onClearDashboardFilter && onClearDashboardFilter()} className="text-[10px] font-black uppercase text-blue-700 hover:text-blue-900" data-testid="finance-dashboard-supplier-filter-clear">{t('financeDashboard.clearFilter')}</button>
+            </div>
+          )}
           {/* Header & View Mode Switcher */}
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 pb-6">
             <div>
@@ -7524,7 +7323,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       <div className="space-y-4">
         {activeTab === 'orders' && (
           <div className="space-y-3">
-            {dashboardFilter && (
+            {dashboardFilter && !dashboardFilter.poIds && (
               <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-blue-50 border border-blue-200" data-testid="finance-dashboard-filter">
                 <span className="text-xs font-bold text-blue-800"><i className="fa-solid fa-chart-pie me-2"></i>{t('financeDashboard.filterBanner', { count: String(dashboardFilter.orderIds.length), slice: t(`financeDashboard.slices.${dashboardFilter.slice}`) || dashboardFilter.label })}</span>
                 <button type="button" onClick={() => onClearDashboardFilter && onClearDashboardFilter()} className="text-[10px] font-black uppercase text-blue-700 hover:text-blue-900" data-testid="finance-dashboard-filter-clear">{t('financeDashboard.clearFilter')}</button>
