@@ -285,7 +285,7 @@ const App: React.FC = () => {
   const menuLabel = (item: { id: string; label: string }) =>
     menuLanguage === 'ar' ? (translations.ar?.sideMenu?.[item.id] || item.label) : item.label;
 
-  // Side bar dropdown under Finance Operations: the same tabs as the Finance tab bar, for the same users.
+  // Side bar dropdown under Finance Operations: the only way to pick a Finance tab (the in-page tab bar was removed).
   const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
   const [financeTab, setFinanceTab] = useState<FinanceTab>('orders');
   const [financeTabRequest, setFinanceTabRequest] = useState<{ tab: FinanceTab; n: number } | undefined>(undefined);

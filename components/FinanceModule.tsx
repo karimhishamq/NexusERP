@@ -2163,7 +2163,7 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
   );
 };
 
-// The Finance tabs, in tab bar order (also listed in the side bar dropdown under Finance Operations).
+// The Finance tabs, in display order, listed in the side bar dropdown under Finance Operations (App.tsx).
 export const FINANCE_TABS = ['orders', 'stock_orders', 'history', 'blacklist_hold', 'tax_clearances', 'supplier_reporting', 'ledger', 'contracts', 'blanket_history', 'customer_wallets', 'project_wallets', 'initial_balances', 'financial_position', 'account_status', 'treasury_bank', 'cnp'] as const;
 // The tabs this user sees: CnP for finance / management / admin only (R47 WP3); Initial Balances unless the admin hid it (R50).
 export const visibleFinanceTabs = (roles: string[], settings: any): FinanceTab[] =>
@@ -4953,19 +4953,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 w-full">
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 w-full xl:w-auto overflow-hidden">
           <LanguageToggle />
-          <div className="flex gap-1 p-1 bg-slate-200 rounded-2xl w-full shadow-inner overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
-          {visibleFinanceTabs(((currentUser as any)?.roles || []) as string[], config.settings).map(tab => (
-            <button
-              key={tab}
-              data-testid={`finance-tab-${tab}`}
-              onClick={() => setActiveTab(tab)}
-              className={`px-6 py-3 rounded-xl text-[10px] whitespace-nowrap font-black uppercase tracking-widest transition-all shrink-0 ${activeTab === tab ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              {t(`finance.tabs.${tab}`) !== `finance.tabs.${tab}` ? t(`finance.tabs.${tab}`) :
-               tab.replace(/([A-Z_])/g, ' $1').replace('_', ' ')}
-            </button>
-          ))}
-          </div>
+          {/* The Finance tabs are picked from the side bar (Finance Operations dropdown in App.tsx); the tab bar was removed here. */}
         </div>
         {activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
           <div className="relative w-full xl:w-96">
