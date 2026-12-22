@@ -130,9 +130,13 @@ interface FinanceModuleProps {
   config: AppConfig;
   refreshKey?: number;
   currentUser: User;
+  // Side bar dropdown (App.tsx): open this tab; n changes on every click, so the same tab can be picked again.
+  requestedTab?: { tab: FinanceTab; n: number };
+  // Tells App.tsx which tab is open, so the side bar dropdown can highlight it.
+  onTabChange?: (tab: FinanceTab) => void;
 }
 
-type FinanceTab = 'orders' | 'stock_orders' | 'history' | 'blacklist_hold' | 'tax_clearances' | 'supplier_reporting' | 'ledger' | 'contracts' | 'customer_wallets' | 'project_wallets' | 'blanket_history' | 'initial_balances' | 'financial_position' | 'account_status' | 'treasury_bank' | 'cnp'; // R47 WP3: cnp = CnP positions (finance / management / admin)
+export type FinanceTab = 'orders' | 'stock_orders' | 'history' | 'blacklist_hold' | 'tax_clearances' | 'supplier_reporting' | 'ledger' | 'contracts' | 'customer_wallets' | 'project_wallets' | 'blanket_history' | 'initial_balances' | 'financial_position' | 'account_status' | 'treasury_bank' | 'cnp'; // R47 WP3: cnp = CnP positions (finance / management / admin)
 
 const getStatusLimit = (order: CustomerOrder, settings: any) => {
   if (order.status === OrderStatus.DELIVERED) {
@@ -2159,10 +2163,19 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
   );
 };
 
-const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, currentUser }) => {
+// The Finance tabs, in tab bar order (also listed in the side bar dropdown under Finance Operations).
+export const FINANCE_TABS = ['orders', 'stock_orders', 'history', 'blacklist_hold', 'tax_clearances', 'supplier_reporting', 'ledger', 'contracts', 'blanket_history', 'customer_wallets', 'project_wallets', 'initial_balances', 'financial_position', 'account_status', 'treasury_bank', 'cnp'] as const;
+// The tabs this user sees: CnP for finance / management / admin only (R47 WP3); Initial Balances unless the admin hid it (R50).
+export const visibleFinanceTabs = (roles: string[], settings: any): FinanceTab[] =>
+  FINANCE_TABS.filter(tab => tab !== 'cnp' || (roles || []).some(r => ['finance', 'management', 'admin'].includes(r)))
+    .filter(tab => tab !== 'initial_balances' || settings?.showFinanceOpeningTab !== false);
+
+const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, currentUser, requestedTab, onTabChange }) => {
   const { list: maListInnerR39 } = useMoneyAccounts(); // R39: names of the cash boxes / banks (operations log, payment history, receipt)
   const { t, language } = useLanguage();
-  const [activeTab, setActiveTab] = useState<FinanceTab>('orders');
+  const [activeTab, setActiveTab] = useState<FinanceTab>(requestedTab?.tab || 'orders');
+  useEffect(() => { if (requestedTab) setActiveTab(requestedTab.tab); }, [requestedTab?.tab, requestedTab?.n]);
+  useEffect(() => { onTabChange?.(activeTab); }, [activeTab]);
   // R50: the admin may hide Initial Balances (Settings showFinanceOpeningTab); an open tab then goes back to Orders
   useEffect(() => { if (activeTab === 'initial_balances' && (config.settings as any)?.showFinanceOpeningTab === false) setActiveTab('orders'); }, [activeTab, (config.settings as any)?.showFinanceOpeningTab]);
   // R47 WP3 (design 3.5): the CnP positions tab is for finance / management / admin only
@@ -4941,7 +4954,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
         <div className="flex flex-col md:flex-row items-start md:items-center gap-4 w-full xl:w-auto overflow-hidden">
           <LanguageToggle />
           <div className="flex gap-1 p-1 bg-slate-200 rounded-2xl w-full shadow-inner overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
-          {(['orders', 'stock_orders', 'history', 'blacklist_hold', 'tax_clearances', 'supplier_reporting', 'ledger', 'contracts', 'blanket_history', 'customer_wallets', 'project_wallets', 'initial_balances', 'financial_position', 'account_status', 'treasury_bank', 'cnp'] as const).filter(tab => tab !== 'cnp' || canSeeCnpR47).filter(tab => tab !== 'initial_balances' || (config.settings as any)?.showFinanceOpeningTab !== false).map(tab => (
+          {visibleFinanceTabs(((currentUser as any)?.roles || []) as string[], config.settings).map(tab => (
             <button
               key={tab}
               data-testid={`finance-tab-${tab}`}

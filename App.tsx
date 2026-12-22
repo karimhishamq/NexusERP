@@ -11,7 +11,7 @@ import { ModuleGate } from './components/ModuleGate';
 import { DashboardCard } from './components/DashboardCard';
 import { DashboardFinanceCards, AccountStatusView } from './components/FinanceBalances';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
-import { FinanceModule } from './components/FinanceModule';
+import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/FinanceModule';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
@@ -284,6 +284,22 @@ const App: React.FC = () => {
   }, [activeView, menuLangTick]);
   const menuLabel = (item: { id: string; label: string }) =>
     menuLanguage === 'ar' ? (translations.ar?.sideMenu?.[item.id] || item.label) : item.label;
+
+  // Side bar dropdown under Finance Operations: the same tabs as the Finance tab bar, for the same users.
+  const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
+  const [financeTab, setFinanceTab] = useState<FinanceTab>('orders');
+  const [financeTabRequest, setFinanceTabRequest] = useState<{ tab: FinanceTab; n: number } | undefined>(undefined);
+  const financeMenuTabs = useMemo(
+    () => visibleFinanceTabs(((currentUser as any)?.roles || []) as string[], config.settings),
+    [currentUser, config.settings]
+  );
+  // Labels follow the side menu language (the Finance screen's own Arabic/English choice), same texts as the Finance tab bar.
+  const financeTabLabel = (tab: FinanceTab) =>
+    translations[menuLanguage]?.finance?.tabs?.[tab] || translations.en?.finance?.tabs?.[tab] || tab.replace(/([A-Z_])/g, ' $1').replace('_', ' ');
+  const openFinanceTab = (tab: FinanceTab) => {
+    setFinanceTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('finance');
+  };
 
   // View Access Enforcement: Redirect if activeView is not in navItems (missing permission)
   useEffect(() => {
@@ -745,7 +761,7 @@ const App: React.FC = () => {
         );
       case 'orders': return <OrderManagement config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
-      case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
+      case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={financeTabRequest} onTabChange={setFinanceTab} />;
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'factory': return <FactoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
@@ -859,9 +875,12 @@ const App: React.FC = () => {
         </div>
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar">
           {navItems.map(item => (
+            <React.Fragment key={item.id}>
             <button
-              key={item.id}
-              onClick={() => setActiveView(item.id as View)}
+              onClick={() => {
+                if (item.id === 'finance') { if (activeView !== 'finance') openFinanceTab('orders'); setFinanceMenuOpen(true); } // from another screen Finance opens on Orders, as before
+                else setActiveView(item.id as View);
+              }}
               className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all group ${activeView === item.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/50' : 'hover:bg-white/5 hover:text-white'}`}
             >
               <div className={`w-5 h-5 flex items-center justify-center ${activeView === item.id ? 'text-white' : 'text-slate-500 group-hover:text-blue-400'}`}>
@@ -871,7 +890,34 @@ const App: React.FC = () => {
                 // Arabic: no uppercase/letter-spacing (spacing breaks the joined Arabic letters), slightly larger to stay readable.
                 ? <span dir="rtl" className="font-bold text-[12px]">{menuLabel(item)}</span>
                 : <span className="font-bold text-[10px] uppercase tracking-widest">{item.label}</span>)}
+              {!effectivelyCollapsed && item.id === 'finance' && (
+                <span
+                  role="button"
+                  data-testid="sidebar-finance-toggle"
+                  title={financeMenuOpen ? 'Hide Finance tabs' : 'Show Finance tabs'}
+                  onClick={e => { e.stopPropagation(); setFinanceMenuOpen(o => !o); }}
+                  className="ml-auto w-6 h-6 flex items-center justify-center rounded-lg hover:bg-white/10"
+                >
+                  <i className={`fa-solid ${financeMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px]`}></i>
+                </span>
+              )}
             </button>
+            {item.id === 'finance' && financeMenuOpen && !effectivelyCollapsed && (
+              <div className="ml-9 mt-1 mb-2 pl-3 border-l border-white/10 space-y-0.5" data-testid="sidebar-finance-tabs">
+                {financeMenuTabs.map(tab => (
+                  <button
+                    key={tab}
+                    data-testid={`sidebar-finance-tab-${tab}`}
+                    onClick={() => openFinanceTab(tab)}
+                    dir={menuLanguage === 'ar' ? 'rtl' : undefined}
+                    className={`w-full px-3 py-2 rounded-xl font-bold transition-all ${menuLanguage === 'ar' ? 'text-right text-[11px]' : 'text-left text-[9px] uppercase tracking-widest'} ${activeView === 'finance' && financeTab === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
+                  >
+                    {financeTabLabel(tab)}
+                  </button>
+                ))}
+              </div>
+            )}
+            </React.Fragment>
           ))}
         </nav>
 
