@@ -14,6 +14,7 @@ import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/FinanceModule';
 import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataMaintenance';
 import { InventoryTab, visibleInventoryTabs } from './components/InventoryModule';
+import { ManagementTab, ORDER_TABS, ORDER_TAB_LABELS } from './components/OrderManagement';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
 import { unreadableFigures, UnreadableNotice } from './components/UnreadableFigures';
@@ -319,9 +320,18 @@ const App: React.FC = () => {
   const inventoryTabLabel = (tab: InventoryTab) =>
     tab === 'opening' ? (menuLanguage === 'ar' ? 'الرصيد الافتتاحي' : 'Opening Balance')
       : (translations[menuLanguage]?.inventory?.tabs?.[tab] || translations.en?.inventory?.tabs?.[tab] || tab);
+  const [ordersTab, setOrdersTab] = useState<ManagementTab>('new');
+  const [ordersTabRequest, setOrdersTabRequest] = useState<{ tab: ManagementTab; n: number } | undefined>(undefined);
+  const [loggedBadge, setLoggedBadge] = useState<{ count: number; alert: boolean }>({ count: 0, alert: false });
+  const openOrdersTab = (tab: ManagementTab) => {
+    setOrdersTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('orders');
+  };
   // One entry per side bar item with a dropdown: its tabs, the open tab, the label, how to open one and optional counts.
-  // From another screen the item opens its first tab (Orders / Modules / Inventory), as before.
-  const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void; badges?: Record<string, number | undefined> }> = {
+  // From another screen the item opens its first tab (Finance Orders / Modules / Inventory / New Orders), as before.
+  // badgeCalm: tabs whose count is shown in blue (informational) instead of red.
+  const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void; badges?: Record<string, number | undefined>; badgeCalm?: Record<string, boolean> }> = {
+    orders: { tabs: ORDER_TABS, current: ordersTab, label: t => ORDER_TAB_LABELS[t as ManagementTab] || t, open: t => openOrdersTab(t as ManagementTab), badges: { logged: loggedBadge.count }, badgeCalm: { logged: !loggedBadge.alert } },
     finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
     settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
     inventory: { tabs: visibleInventoryTabs(config.settings), current: inventoryTab, label: t => inventoryTabLabel(t as InventoryTab), open: t => openInventoryTab(t as InventoryTab), badges: inventoryBadges },
@@ -785,7 +795,7 @@ const App: React.FC = () => {
             {selectedOrderForModal && <LanguageProvider pageId="dashboard"><OrderDetailsModal order={selectedOrderForModal} config={config} onClose={() => setSelectedOrderForModal(null)} /></LanguageProvider>}
           </div>
         );
-      case 'orders': return <OrderManagement config={config} refreshKey={refreshKey} currentUser={currentUser} />;
+      case 'orders': return <OrderManagement config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={ordersTabRequest} onTabChange={setOrdersTab} onLoggedBadge={setLoggedBadge} />;
       case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={financeTabRequest} onTabChange={setFinanceTab} />;
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
@@ -941,7 +951,7 @@ const App: React.FC = () => {
                   >
                     {subMenus[item.id].label(tab)}
                     {(subMenus[item.id].badges?.[tab] || 0) > 0 && (
-                      <span className={`${menuLanguage === 'ar' ? 'mr-2' : 'ml-2'} px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[8px]`} data-testid={`sidebar-${item.id}-badge-${tab}`}>{subMenus[item.id].badges?.[tab]}</span>
+                      <span className={`${menuLanguage === 'ar' ? 'mr-2' : 'ml-2'} px-1.5 py-0.5 rounded-full ${subMenus[item.id].badgeCalm?.[tab] ? 'bg-blue-600' : 'bg-rose-500'} text-white text-[8px]`} data-testid={`sidebar-${item.id}-badge-${tab}`}>{subMenus[item.id].badges?.[tab]}</span>
                     )}
                   </button>
                 ))}

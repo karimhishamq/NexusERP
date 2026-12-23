@@ -157,16 +157,25 @@ interface OrderManagementProps {
   config: AppConfig;
   refreshKey?: number;
   currentUser: User;
+  // Side bar dropdown (App.tsx): open this tab; n changes on every click, so the same tab can be picked again.
+  requestedTab?: { tab: ManagementTab; n: number };
+  // Tells App.tsx which tab is open, so the side bar dropdown can highlight it.
+  onTabChange?: (tab: ManagementTab) => void;
+  // Tells App.tsx the Logged Orders count and whether any logged order breaks a logging rule (the old tab bar badge).
+  onLoggedBadge?: (badge: { count: number; alert: boolean }) => void;
 }
 
 interface ItemWithTaxStatus extends Partial<CustomerOrderItem> {
   taxDetected?: boolean;
 }
 
-type ManagementTab = 'new' | 'logged' | 'blanket' | 'stock';
+export type ManagementTab = 'new' | 'logged' | 'blanket' | 'stock';
+// The Order Management tabs, in display order, listed in the side bar dropdown under Order Management (App.tsx).
+export const ORDER_TABS: ManagementTab[] = ['new', 'blanket', 'stock', 'logged'];
+export const ORDER_TAB_LABELS: Record<ManagementTab, string> = { new: 'New Orders', blanket: 'Blanket Orders', stock: 'Stock Orders', logged: 'Logged Orders' };
 const DEFAULT_TAX_PERCENT = 14;
 
-export const OrderManagement: React.FC<OrderManagementProps> = ({ config, refreshKey, currentUser }) => {
+export const OrderManagement: React.FC<OrderManagementProps> = ({ config, refreshKey, currentUser, requestedTab, onTabChange, onLoggedBadge }) => {
   const today = new Date().toISOString().split('T')[0];
   const getDatePlusDays = (dateStr: string, days: number) => {
     const d = new Date(dateStr);
@@ -176,6 +185,7 @@ export const OrderManagement: React.FC<OrderManagementProps> = ({ config, refres
   };
 
   const [activeTab, setActiveTab] = useState<ManagementTab>('new');
+  useEffect(() => { onTabChange?.(activeTab); }, [activeTab]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [contractId, setContractId] = useState('');
   const [blanketSubTab, setBlanketSubTab] = useState<'new_blanket' | 'new_contract' | 'logged_contracts' | 'logged_blanket'>('new_blanket');
@@ -1856,55 +1866,40 @@ export const OrderManagement: React.FC<OrderManagementProps> = ({ config, refres
     return result;
   }, [contracts, contractSearch, existingOrders]);
 
+  // What a click on each tab did in the old tab bar, kept as is: the side bar dropdown (App.tsx) now runs it.
+  const selectTab = (tab: ManagementTab) => {
+    if (tab === 'new') { setActiveTab('new'); resetForm(); }
+    else if (tab === 'blanket') { setActiveTab('blanket'); resetForm(); setBlanketOrder(true); setContractListMessage(null); }
+    else if (tab === 'stock') {
+      if (editingOrderId) {
+        const matchedOrder = existingOrders.find(o => o.id === editingOrderId);
+        setActiveTab('stock');
+        setCustomerName('Internal Stock');
+        if (!customerReferenceNumber || !customerReferenceNumber.trim().toUpperCase().startsWith('STOCK-')) {
+          setCustomerReferenceNumber(generateStockPoReference(matchedOrder?.internalOrderNumber));
+        }
+        setBlanketOrder(false);
+        setMessage({ type: 'info', text: 'Switched order to Internal Stock mode. Customer set to "Internal Stock".' });
+      } else if (activeTab !== 'stock') {
+        startStockOrder();
+      }
+    }
+    else setActiveTab('logged');
+  };
+  // A side bar pick runs the same click. When the page first opens on New Orders it is not run, so nothing is reset on arrival.
+  const firstTabRequest = useRef(true);
+  useEffect(() => {
+    if (!requestedTab) return;
+    const first = firstTabRequest.current;
+    firstTabRequest.current = false;
+    if (first && requestedTab.tab === 'new') return;
+    selectTab(requestedTab.tab);
+  }, [requestedTab?.tab, requestedTab?.n]);
+  useEffect(() => { onLoggedBadge?.({ count: loggedOrders.length, alert: !!hasLoggingViolations }); }, [loggedOrders.length, hasLoggingViolations]);
+
   return (
     <div className="max-w-[1200px] mx-auto pb-12 space-y-6">
-      <div className="flex gap-1 p-1 bg-slate-200 rounded-xl w-fit shadow-inner overflow-x-auto">
-        <button
-          onClick={() => { setActiveTab('new'); resetForm(); }}
-          className={`px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'new' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-        >
-          <i className="fa-solid fa-plus"></i> New Orders
-        </button>
-        <button
-          onClick={() => { setActiveTab('blanket'); resetForm(); setBlanketOrder(true); setContractListMessage(null); }}
-          className={`px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'blanket' ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-        >
-          <i className="fa-solid fa-file-contract"></i> Blanket Orders
-        </button>
-        <button
-          onClick={() => {
-            if (editingOrderId) {
-              const matchedOrder = existingOrders.find(o => o.id === editingOrderId);
-              setActiveTab('stock');
-              setCustomerName('Internal Stock');
-              if (!customerReferenceNumber || !customerReferenceNumber.trim().toUpperCase().startsWith('STOCK-')) {
-                setCustomerReferenceNumber(generateStockPoReference(matchedOrder?.internalOrderNumber));
-              }
-              setBlanketOrder(false);
-              setMessage({ type: 'info', text: 'Switched order to Internal Stock mode. Customer set to "Internal Stock".' });
-            } else if (activeTab !== 'stock') {
-              startStockOrder();
-            }
-          }}
-          className={`px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${activeTab === 'stock' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-500 hover:text-emerald-600 hover:bg-emerald-50'}`}
-        >
-          <i className="fa-solid fa-boxes-stacked"></i> Stock Orders
-        </button>
-        <button
-          onClick={() => setActiveTab('logged')}
-          className={`px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all relative flex items-center gap-2 whitespace-nowrap ${activeTab === 'logged'
-            ? (hasLoggingViolations ? 'bg-rose-50 text-rose-600 shadow-sm border border-rose-100' : 'bg-white text-blue-600 shadow-sm')
-            : (hasLoggingViolations ? 'text-rose-500 hover:text-rose-700 hover:bg-rose-50' : 'text-slate-500 hover:text-slate-800')
-            }`}
-        >
-          <i className={`fa-solid ${hasLoggingViolations ? 'fa-triangle-exclamation animate-pulse' : 'fa-folder-open'}`}></i> Logged Orders
-          {loggedOrders.length > 0 && (
-            <span className={`w-5 h-5 text-[10px] flex items-center justify-center rounded-full border-2 border-white font-black ${hasLoggingViolations ? 'bg-rose-600 text-white animate-pulse' : 'bg-blue-600 text-white'
-              }`}>{loggedOrders.length}</span>
-          )}
-        </button>
-
-      </div>
+      {/* The Order Management tabs are picked from the side bar (Order Management dropdown in App.tsx); the tab bar was removed here. */}
 
       {activeTab === 'blanket' && (
         <div className="flex gap-2 p-1 bg-slate-100 rounded-xl w-fit shadow-inner">
