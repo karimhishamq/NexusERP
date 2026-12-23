@@ -252,19 +252,21 @@ const OrdersKPICard: React.FC<OrdersKPICardProps> = ({
   return (
     <div 
       onClick={onClick}
-      className={`p-3 sm:p-3.5 rounded-2xl transition-all relative overflow-visible select-none ${
+      // Simpler cards: plain white; the selected card (the active filter) keeps its colour border. The small line and tag
+      // under the number (subtext / badge) are hidden and fade in while the mouse is over the card (and are in the help balloon).
+      className={`group/card p-3 sm:p-3.5 rounded-2xl transition-all relative overflow-visible select-none bg-white ${
         onClick ? 'cursor-pointer' : ''
       } ${
         isSelected
-          ? `${bgBorderColor} border-2 ${activeBorderColor} shadow-md ring-4 ${activeRingColor} -translate-y-0.5 z-20`
-          : `${bgBorderColor} border shadow-xs hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 hover:border-slate-400 z-10`
+          ? `border-2 ${activeBorderColor} shadow-sm ring-2 ${activeRingColor} z-20`
+          : `border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10`
       }`}
     >
       <div className="flex items-start justify-between gap-1.5 mb-1.5 min-h-[28px]">
         <div className="flex items-start gap-1.5 min-w-0 flex-1">
           <i className={`${icon} ${iconColor} text-[10px] mt-0.5 shrink-0`}></i>
           <span 
-            className="text-[8.5px] sm:text-[9px] font-bold text-slate-700 leading-tight tracking-tight break-words line-clamp-2"
+            className="text-[11px] font-semibold text-slate-600 leading-tight break-words line-clamp-2"
             title={title}
           >
             {title}
@@ -287,6 +289,11 @@ const OrdersKPICard: React.FC<OrdersKPICardProps> = ({
                 <i className="fa-solid fa-circle-info text-blue-400"></i>
                 <span>{balloonTitle}</span>
               </div>
+              {(subtext || badge) && (
+                <div className="text-white text-[11px] font-semibold mb-1.5">
+                  {[subtext, badge].filter(Boolean).join(' · ')}
+                </div>
+              )}
               <div className="text-slate-200 text-[10.5px] leading-snug">
                 {description}
               </div>
@@ -304,15 +311,12 @@ const OrdersKPICard: React.FC<OrdersKPICardProps> = ({
       <div className={`text-base sm:text-lg font-black font-mono tracking-tight ${textColor} truncate`} title={value}>
         {value}
       </div>
-
-      <div className="text-[8px] font-bold text-slate-400 mt-1 uppercase truncate flex items-center justify-between gap-1">
-        <span className="truncate" title={subtext}>{subtext}</span>
-        {badge && (
-          <span className={`px-1.5 py-0.5 rounded text-[8px] font-black shrink-0 ${badgeClass}`}>
-            {badge}
-          </span>
-        )}
-      </div>
+      {(subtext || badge) && (
+        <div className="text-[10px] font-semibold text-slate-500 mt-1 truncate flex items-center justify-between gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
+          <span className="truncate">{subtext}</span>
+          {badge && <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${badgeClass}`}>{badge}</span>}
+        </div>
+      )}
     </div>
   );
 };
@@ -7524,7 +7528,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             {/* Header bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-700">
+                <span className="text-sm font-bold text-slate-700">
                   {orderListScope === 'fulfilled'
                     ? (language === 'ar' ? 'ملخص المركز المالي للطلبات المكتملة' : 'Fulfilled Orders Financial Summary')
                     : (language === 'ar' ? 'ملخص المركز المالي للطلبات النشطة' : 'Active Orders Financial Summary')}
@@ -7536,19 +7540,19 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                       key={sc}
                       data-testid={`finance-scope-${sc}`}
                       onClick={() => setOrderListScope(sc)}
-                      className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase transition-colors ${orderListScope === sc ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                      className={`px-3 py-0.5 rounded-full text-[11px] font-semibold transition-colors ${orderListScope === sc ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                     >
                       {sc === 'active' ? (language === 'ar' ? 'النشطة' : 'Active') : (language === 'ar' ? 'المكتملة' : 'Fulfilled')}
                     </button>
                   ))}
                 </div>
-                <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full uppercase">
+                <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
                   {ordersSummaryMetrics.totalOrdersCount} {ordersSummaryMetrics.totalOrdersCount === 1 ? (language === 'ar' ? 'طلب' : 'Order') : (language === 'ar' ? 'طلبات' : 'Orders')}
                 </span>
                 {orderMetricFilter !== 'gross_revenue' && (
                   <button
                     onClick={() => setOrderMetricFilter('gross_revenue')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors cursor-pointer"
                     title={language === 'ar' ? 'إعادة ضبط الفلتر لعرض جميع الطلبات' : 'Reset filter to show all orders'}
                   >
                     <span>
@@ -7560,7 +7564,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   </button>
                 )}
               </div>
-              <div className="text-[9px] font-bold text-slate-400 uppercase tracking-widest hidden sm:block">
+              <div className="text-[11px] font-medium text-slate-400 hidden sm:block">
                 {language === 'ar' ? 'معادلة التوازن: الأصول = الخصوم + الأرباح المحققة' : 'Equation: Assets = Liabilities + Realized Equity'}
               </div>
             </div>
@@ -7740,7 +7744,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
         <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-x-auto min-h-[60vh]">
         <table className="w-full text-start" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-          <thead className="bg-slate-900 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-white/5">
+          <thead className="bg-slate-900 text-[12px] font-semibold text-slate-400 border-b border-white/5">
             <tr>
               {activeTab === 'blacklist_hold' ? (
                 <>
@@ -7995,17 +7999,18 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                         );
                         if (col === 'date') return (
                           <td key={col} className="px-3 py-4">
-                            <div className="text-xs font-black text-slate-700 uppercase tracking-tighter">
+                            <div className="text-[13px] font-semibold text-slate-700">
                               {o.orderDate ? new Date(o.orderDate).toLocaleDateString() : 'N/A'}
                             </div>
-                            <div className="text-[9px] text-slate-400 font-bold mt-1">{t("finance.tax.acquisitionDate") || "Acquisition Date"}</div>
                           </td>
                         );
                         if (col === 'currency') return (
                           <td key={col} className="px-2.5 py-4" onClick={e => e.stopPropagation()}>
                             <div className="flex items-center gap-1">
-                              <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[9px] font-black uppercase">{pl.orderCurrency === 'L.E.' && language === 'ar' ? 'ج.م' : pl.orderCurrency}</span>
-                              <div className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-tight">
+                              <span className="text-[13px] font-semibold text-slate-700">{pl.orderCurrency === 'L.E.' && language === 'ar' ? 'ج.م' : pl.orderCurrency}</span>
+                              {/* The conversion field only for a non-L.E. order, or an L.E. order whose rate is not 1 (so it can be fixed) */}
+                              {(pl.orderCurrency !== 'L.E.' || pl.conversionRate !== 1) && (
+                              <div className="text-[10px] text-slate-400 font-semibold leading-tight">
                                 <div>{language === 'ar' ? 'تحويل' : 'Conv.'}</div>
                                 <input
                                   type="number"
@@ -8027,6 +8032,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                   }}
                                 />
                               </div>
+                              )}
                             </div>
                           </td>
                         );
