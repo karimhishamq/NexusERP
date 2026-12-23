@@ -2328,6 +2328,14 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       [orderId]: !prev[orderId]
     }));
   };
+  // Finance > Orders levels: 1 compact row (default) -> click -> 2 the full row (as before) -> click -> 3 the opened order panel.
+  // detailOrderIds: orders shown as the full row. An order whose panel is open (expandedOrderIds) always shows the full row.
+  const [detailOrderIds, setDetailOrderIds] = useState<Record<string, boolean>>({});
+  const showOrderDetail = (orderId: string) => setDetailOrderIds(prev => ({ ...prev, [orderId]: true }));
+  const backToCompactRow = (orderId: string) => {
+    setDetailOrderIds(prev => ({ ...prev, [orderId]: false }));
+    setExpandedOrderIds(prev => ({ ...prev, [orderId]: false }));
+  };
 
   const toggleProjectHistory = (groupId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -2344,6 +2352,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     const allExpanded = ordersToExpand.length > 0 && ordersToExpand.every(o => expandedOrderIds[o.id]);
     if (allExpanded) {
       setExpandedOrderIds({});
+      setDetailOrderIds({}); // Collapse All goes back to the compact rows
     } else {
       const next: Record<string, boolean> = {};
       ordersToExpand.forEach(o => { next[o.id] = true; });
@@ -7875,6 +7884,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 });
 
                 const isExpanded = Boolean(expandedOrderIds[o.id]);
+                const showFullRow = isExpanded || Boolean(detailOrderIds[o.id]);
                 const isEvenRow = orderIdx % 2 === 1;
                 const rowBg = o.status === OrderStatus.NEGATIVE_MARGIN
                   ? 'bg-rose-50/30'
@@ -7884,8 +7894,59 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   ? 'bg-slate-100/60'
                   : 'bg-white';
 
+                // Level 1, the compact row: the key facts only, in the same columns; a click shows the full row.
+                const statusStyle = getDynamicOrderStatusStyle(o, config);
+                const compactRow = (
+                  <tr
+                    data-testid={`finance-compact-row-${o.id}`}
+                    onClick={() => showOrderDetail(o.id)}
+                    className={`${rowBg} hover:bg-blue-50/60 transition-colors cursor-pointer select-none border-b border-slate-100`}
+                    title={language === 'ar' ? 'انقر لعرض التفاصيل' : 'Click to show details'}
+                  >
+                    {columnOrder.map(col => {
+                      if (col === 'context') return (
+                        <td key={col} className="px-4 py-2.5">
+                          <div className="font-mono text-[11px] font-bold text-blue-600">{o.internalOrderNumber}</div>
+                          <div className="font-semibold text-slate-800 text-[13px] truncate max-w-[420px]">{o.customerName}</div>
+                        </td>
+                      );
+                      if (col === 'date') return (
+                        <td key={col} className="px-3 py-2.5 text-[13px] font-semibold text-slate-700">{o.orderDate ? new Date(o.orderDate).toLocaleDateString() : 'N/A'}</td>
+                      );
+                      if (col === 'currency') return (
+                        <td key={col} className="px-2.5 py-2.5 text-[13px] font-semibold text-slate-700">{pl.orderCurrency === 'L.E.' && language === 'ar' ? 'ج.م' : pl.orderCurrency}</td>
+                      );
+                      if (col === 'revenue') return (
+                        <td key={col} className="px-3.5 py-2.5 text-[13px] font-bold text-slate-800 whitespace-nowrap">
+                          {pl.grossRevenue.toLocaleString()} {pl.currency === 'L.E.' && language === 'ar' ? 'ج.م' : pl.currency}
+                        </td>
+                      );
+                      if (col === 'markup') return (
+                        <td key={col} className={`px-3 py-2.5 text-[13px] font-bold ${isBreach ? 'text-rose-600' : 'text-emerald-600'}`}>
+                          {pl.markupPct.toFixed(1)}%
+                        </td>
+                      );
+                      if (col === 'status') return (
+                        <td key={col} className="px-3 py-2.5">
+                          <div className={`px-2 py-0.5 rounded text-[10px] font-bold border w-fit bg-${statusStyle.color}-50 text-${statusStyle.color}-600 border-${statusStyle.color}-200`}>
+                            {statusStyle.label}
+                          </div>
+                          <ThresholdSentinel order={o} config={config} />
+                        </td>
+                      );
+                      if (col === 'actions') return (
+                        <td key={col} className="px-4 py-2.5 text-end text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                          {language === 'ar' ? 'التفاصيل' : 'Details'} <i className="fa-solid fa-chevron-down text-[9px]"></i>
+                        </td>
+                      );
+                      return null;
+                    })}
+                  </tr>
+                );
+
                 return (
                   <React.Fragment key={o.id}>
+                    {showFullRow ? (
                     <tr 
                       onClick={() => toggleOrderExpand(o.id)}
                       className={`${rowBg} hover:bg-blue-50/60 transition-colors cursor-pointer select-none border-b border-slate-100`}
@@ -7894,6 +7955,15 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                         if (col === 'context') return (
                           <td key={col} className="px-4 py-3">
                             <div className="font-mono text-[10px] font-black text-blue-600 uppercase flex items-center gap-2 flex-nowrap whitespace-nowrap">
+                              {/* Back to the compact row (level 1) */}
+                              <button
+                                data-testid={`finance-compact-back-${o.id}`}
+                                onClick={e => { e.stopPropagation(); backToCompactRow(o.id); }}
+                                className="w-5 h-5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0"
+                                title={language === 'ar' ? 'عرض مختصر' : 'Show less'}
+                              >
+                                <i className="fa-solid fa-chevron-up text-[9px]"></i>
+                              </button>
                               <span className="whitespace-nowrap shrink-0">{o.internalOrderNumber}</span>
                               {o.customerReferenceNumber && (
                                 <span className="text-slate-500 font-bold normal-case text-[9px] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 whitespace-nowrap shrink-0">
@@ -8270,6 +8340,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                         return null;
                       })}
                     </tr>
+                    ) : compactRow}
 
                     {/* Inline Line Items for Authorization - collapsible */}
                     {isExpanded && (
