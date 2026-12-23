@@ -8740,6 +8740,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 const latestOrder = groupOrders[0];
                 const isExpanded = Boolean(expandedOrderIds[group.groupId]);
                 const isHistoryExpanded = expandedProjectHistoryIds.has(group.groupId);
+                // Same three levels as the order rows: compact line (default) -> full card (as before) -> opened orders
+                const showFullCard = isExpanded || isHistoryExpanded || Boolean(detailOrderIds[group.groupId]);
                 const projName = group.projectName || getOrderProjectName(latestOrder);
 
                 let targetItem: CustomerOrderItem | null = null;
@@ -8796,6 +8798,62 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   return { resourceCount: count, realCost: cost, invoiceTotal: inv, sheetProjectName, projectMissing };
                 })();
 
+                // Level 1, the compact line: project (or order), customer, orders, people, real cost, total invoice, project wallet.
+                if (!showFullCard) {
+                  const money = (v: number) => `${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${language === 'ar' ? 'ج.م' : 'L.E.'}`;
+                  const walletBal = projName ? getProjectWalletBalance(projName, latestOrder.customerName) : null;
+                  const fig = (label: string, value: string, cls = 'text-slate-800') => (
+                    <div className="flex flex-col leading-tight shrink-0">
+                      <span className="text-[11px] font-medium text-slate-400">{label}</span>
+                      <span className={`text-[13px] font-semibold ${cls}`}>{value}</span>
+                    </div>
+                  );
+                  return (
+                    <tr
+                      key={group.groupId}
+                      data-testid={`finance-compact-blanket-${group.groupId}`}
+                      onClick={() => showOrderDetail(group.groupId)}
+                      className="border-b border-slate-100 bg-slate-50/40 hover:bg-blue-50/60 transition-colors cursor-pointer select-none"
+                      title={language === 'ar' ? 'انقر لعرض التفاصيل' : 'Click to show details'}
+                    >
+                      <td colSpan={columnOrder.length} className="px-4 py-2.5">
+                        <div className="flex items-center gap-6 flex-wrap">
+                          <div className="flex items-center gap-3 min-w-[260px] flex-1">
+                            <i className="fa-solid fa-folder text-violet-500"></i>
+                            <div className="min-w-0">
+                              <div className="text-[12px] font-bold text-violet-700 truncate">
+                                {group.isProjectConsolidated
+                                  ? <>{language === 'ar' ? 'مشروع:' : 'Project:'} {projName}</>
+                                  : <span className="font-mono text-blue-600">{latestOrder.internalOrderNumber}</span>}
+                                <span className="ms-2 text-[11px] font-medium text-slate-400">
+                                  {language === 'ar' ? 'إطاري' : 'Blanket'} · {groupOrders.length} {groupOrders.length === 1 ? (language === 'ar' ? 'طلب' : 'order') : (language === 'ar' ? 'طلبات' : 'orders')}
+                                </span>
+                              </div>
+                              <div className="text-[13px] font-semibold text-slate-800 truncate max-w-[420px]">{latestOrder.customerName}</div>
+                            </div>
+                          </div>
+                          {outsourcingMetrics.projectMissing && (
+                            <span className="text-amber-600 text-[11px] font-semibold" title={`Project "${projName}" is not in the uploaded cost sheet.`}>
+                              <i className="fa-solid fa-triangle-exclamation"></i> {language === 'ar' ? 'المشروع غير موجود في شيت التكلفة' : 'Not in cost sheet'}
+                            </span>
+                          )}
+                          {fig(language === 'ar' ? 'الموارد العاملة' : 'People', outsourcingMetrics.resourceCount > 0 ? String(outsourcingMetrics.resourceCount) : '—')}
+                          {fig(language === 'ar' ? 'التكلفة الفعلية' : 'Real cost', outsourcingMetrics.realCost > 0 ? money(outsourcingMetrics.realCost) : '—')}
+                          {fig(language === 'ar' ? 'إجمالي الفاتورة' : 'Total invoice', outsourcingMetrics.invoiceTotal > 0 ? money(outsourcingMetrics.invoiceTotal) : '—')}
+                          {walletBal !== null && fig(
+                            language === 'ar' ? 'محفظة المشروع' : 'Project wallet',
+                            walletBal < 0 ? `-${money(Math.abs(walletBal))}` : money(walletBal),
+                            walletBal > 0 ? 'text-emerald-600' : walletBal < 0 ? 'text-rose-600' : 'text-slate-500'
+                          )}
+                          <span className="ms-auto text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                            {language === 'ar' ? 'التفاصيل' : 'Details'} <i className="fa-solid fa-chevron-down text-[9px]"></i>
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
                 return (
                   <tr key={group.groupId} className="border-b border-slate-200 bg-slate-50/40">
                     <td colSpan={columnOrder.length} className="p-4" onClick={(e) => e.stopPropagation()}>
@@ -8806,6 +8864,20 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                           className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 p-6 bg-slate-100/80 border-b border-slate-200 cursor-pointer hover:bg-slate-200/60 transition-all select-none group"
                         >
                           <div className="flex items-center gap-4">
+                            {/* Back to the compact line (level 1) */}
+                            <button
+                              type="button"
+                              data-testid={`finance-compact-back-${group.groupId}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                backToCompactRow(group.groupId);
+                                setExpandedProjectHistoryIds(prev => { const next = new Set(prev); next.delete(group.groupId); return next; });
+                              }}
+                              className="w-6 h-6 rounded-md bg-white hover:bg-slate-200 text-slate-500 border border-slate-200 flex items-center justify-center shrink-0"
+                              title={language === 'ar' ? 'عرض مختصر' : 'Show less'}
+                            >
+                              <i className="fa-solid fa-chevron-up text-[9px]"></i>
+                            </button>
                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-lg transition-all shadow-sm ${
                               isExpanded ? 'bg-blue-600 text-white shadow-blue-200' : 'bg-white text-blue-600 group-hover:bg-blue-50'
                             }`}>
