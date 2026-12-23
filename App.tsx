@@ -327,6 +327,8 @@ const App: React.FC = () => {
     setOrdersTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
     setActiveView('orders');
   };
+  // Side bar text is shown in normal case now (no all-capitals), so a tab name stored in lower case ("modules") starts with a capital.
+  const sentenceCase = (text: string) => text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
   // One entry per side bar item with a dropdown: its tabs, the open tab, the label, how to open one and optional counts.
   // From another screen the item opens its first tab (Finance Orders / Modules / Inventory / New Orders), as before.
   // badgeCalm: tabs whose count is shown in blue (informational) instead of red.
@@ -925,8 +927,8 @@ const App: React.FC = () => {
               </div>
               {!effectivelyCollapsed && (menuLanguage === 'ar'
                 // Arabic: no uppercase/letter-spacing (spacing breaks the joined Arabic letters), slightly larger to stay readable.
-                ? <span dir="rtl" className="font-bold text-[12px]">{menuLabel(item)}</span>
-                : <span className="font-bold text-[10px] uppercase tracking-widest">{item.label}</span>)}
+                ? <span dir="rtl" className="font-bold text-[14px]">{menuLabel(item)}</span>
+                : <span className="font-semibold text-[13px]">{item.label}</span>)}
               {!effectivelyCollapsed && subMenus[item.id] && (
                 <span
                   role="button"
@@ -947,11 +949,11 @@ const App: React.FC = () => {
                     data-testid={`sidebar-${item.id}-tab-${tab}`}
                     onClick={() => subMenus[item.id].open(tab)}
                     dir={menuLanguage === 'ar' ? 'rtl' : undefined}
-                    className={`w-full px-3 py-2 rounded-xl font-bold transition-all ${menuLanguage === 'ar' ? 'text-right text-[11px]' : 'text-left text-[9px] uppercase tracking-widest'} ${activeView === item.id && subMenus[item.id].current === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
+                    className={`w-full px-3 py-2 rounded-xl transition-all ${menuLanguage === 'ar' ? 'text-right text-[13px] font-bold' : 'text-left text-[12px] font-semibold'} ${activeView === item.id && subMenus[item.id].current === tab ? 'bg-white/10 text-white' : 'text-slate-500 hover:bg-white/5 hover:text-white'}`}
                   >
-                    {subMenus[item.id].label(tab)}
+                    {menuLanguage === 'ar' ? subMenus[item.id].label(tab) : sentenceCase(subMenus[item.id].label(tab))}
                     {(subMenus[item.id].badges?.[tab] || 0) > 0 && (
-                      <span className={`${menuLanguage === 'ar' ? 'mr-2' : 'ml-2'} px-1.5 py-0.5 rounded-full ${subMenus[item.id].badgeCalm?.[tab] ? 'bg-blue-600' : 'bg-rose-500'} text-white text-[8px]`} data-testid={`sidebar-${item.id}-badge-${tab}`}>{subMenus[item.id].badges?.[tab]}</span>
+                      <span className={`${menuLanguage === 'ar' ? 'mr-2' : 'ml-2'} px-1.5 py-0.5 rounded-full ${subMenus[item.id].badgeCalm?.[tab] ? 'bg-blue-600' : 'bg-rose-500'} text-white text-[10px] font-bold`} data-testid={`sidebar-${item.id}-badge-${tab}`}>{subMenus[item.id].badges?.[tab]}</span>
                     )}
                   </button>
                 ))}
@@ -969,8 +971,8 @@ const App: React.FC = () => {
                 {currentUser.username.slice(0, 2)}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-black text-white truncate uppercase tracking-tighter leading-none">{currentUser.name}</p>
-                <p className="text-[9px] text-slate-500 mt-1 font-bold uppercase tracking-tight leading-none">{effectiveRoles[0]}</p>
+                <p className="text-[13px] font-bold text-white truncate leading-tight">{currentUser.name}</p>
+                <p className="text-[11px] text-slate-400 mt-0.5 font-semibold truncate leading-tight">{effectiveRoles[0]}</p>
               </div>
               <button onClick={() => setIsChangePassOpen(true)} className="text-slate-500 hover:text-blue-400 transition-colors">
                 <i className="fa-solid fa-key text-xs"></i>
