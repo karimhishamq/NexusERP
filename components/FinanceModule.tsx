@@ -2373,22 +2373,36 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     });
   };
 
-  const handleToggleExpandAll = () => {
-    const ordersToExpand = activeTab === 'orders' ? metricFilteredOrders : filteredOrders;
-    const allExpanded = ordersToExpand.length > 0 && ordersToExpand.every(o => expandedOrderIds[o.id]);
-    if (allExpanded) {
+  // Finance > Orders view switch: set every row (and blanket card) to one level at once.
+  // 1 = compact rows, 2 = full rows without the opened panel, 3 = Expand All (full rows + opened panels, as the old button did).
+  const setOrderRowsLevel = (level: 1 | 2 | 3) => {
+    if (level === 1) {
       setExpandedOrderIds({});
-      setDetailOrderIds({}); // Collapse All goes back to the compact rows
-    } else {
-      const next: Record<string, boolean> = {};
-      ordersToExpand.forEach(o => { next[o.id] = true; });
-      groupedFinanceOrderItems.forEach(item => {
-        if (item.type === 'blanket_project_group') {
-          next[item.groupId] = true;
-        }
-      });
-      setExpandedOrderIds(next);
+      setDetailOrderIds({});
+      setExpandedProjectHistoryIds(new Set());
+      return;
     }
+    const ordersInView = activeTab === 'orders' ? metricFilteredOrders : filteredOrders;
+    const keys: Record<string, boolean> = {};
+    ordersInView.forEach(o => { keys[o.id] = true; });
+    groupedFinanceOrderItems.forEach(item => {
+      if (item.type === 'blanket_project_group') keys[item.groupId] = true;
+    });
+    if (level === 2) {
+      setExpandedOrderIds({});
+      setDetailOrderIds(keys);
+      return;
+    }
+    setExpandedOrderIds(keys);
+  };
+  // The level every row is at now (highlighted in the switch); 0 when the rows are at different levels.
+  const orderRowsLevel = (): 0 | 1 | 2 | 3 => {
+    const keys = groupedFinanceOrderItems.map(item => item.type === 'blanket_project_group' ? item.groupId : item.order.id);
+    if (keys.length === 0) return 0;
+    if (keys.every(k => expandedOrderIds[k])) return 3;
+    if (keys.every(k => expandedOrderIds[k] || detailOrderIds[k])) return 2;
+    if (keys.every(k => !expandedOrderIds[k] && !detailOrderIds[k] && !expandedProjectHistoryIds.has(k))) return 1;
+    return 0;
   };
 
   // Supplier Payments state
@@ -5046,16 +5060,34 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           </div>
         ) : (
           <div className="flex items-center gap-3 w-full xl:w-auto">
-            {activeTab === 'orders' && metricFilteredOrders.length > 0 && (
-              <button
-                onClick={handleToggleExpandAll}
-                className="px-3.5 py-3 bg-white border-2 border-slate-100 rounded-2xl text-[10px] font-black uppercase text-slate-600 hover:text-blue-600 hover:border-blue-200 transition-all shadow-sm flex items-center gap-2 shrink-0"
-                title={metricFilteredOrders.every(o => expandedOrderIds[o.id]) ? (language === 'ar' ? 'طي جميع البنود' : 'Collapse All Items') : (language === 'ar' ? 'توسيع جميع البنود' : 'Expand All Items')}
-              >
-                <i className={`fa-solid ${metricFilteredOrders.every(o => expandedOrderIds[o.id]) ? 'fa-compress' : 'fa-expand'} text-xs`}></i>
-                <span>{metricFilteredOrders.every(o => expandedOrderIds[o.id]) ? (language === 'ar' ? 'طي الكل' : 'Collapse All') : (language === 'ar' ? 'توسيع الكل' : 'Expand All')}</span>
-              </button>
-            )}
+            {activeTab === 'orders' && metricFilteredOrders.length > 0 && (() => {
+              // View switch (replaces the Expand All / Collapse All button): Compact · Full rows · Expand All.
+              // "Expand All" keeps its name: scripts/fb3610/ui.py and scripts/fb4100/check.py click a button with that text.
+              const level = orderRowsLevel();
+              const isAr = language === 'ar';
+              const options: { lv: 1 | 2 | 3; icon: string; label: string; title: string }[] = [
+                { lv: 1, icon: 'fa-bars', label: isAr ? 'مختصر' : 'Compact', title: isAr ? 'عرض كل الطلبات كسطور مختصرة' : 'Show every order as a compact row' },
+                { lv: 2, icon: 'fa-list', label: isAr ? 'السطور كاملة' : 'Full rows', title: isAr ? 'عرض السطر الكامل لكل الطلبات بدون التفاصيل المفتوحة' : 'Show every order as its full row, without the opened details' },
+                { lv: 3, icon: 'fa-expand', label: isAr ? 'توسيع الكل' : 'Expand All', title: isAr ? 'فتح كل الطلبات بكل التفاصيل' : 'Open every order with all its details' },
+              ];
+              return (
+                <div className="inline-flex p-1 bg-white border-2 border-slate-100 rounded-2xl shadow-sm shrink-0" role="group" data-testid="finance-rows-level">
+                  {options.map(op => (
+                    <button
+                      key={op.lv}
+                      type="button"
+                      data-testid={`finance-rows-level-${op.lv}`}
+                      onClick={() => setOrderRowsLevel(op.lv)}
+                      title={op.title}
+                      className={`px-3 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${level === op.lv ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600'}`}
+                    >
+                      <i className={`fa-solid ${op.icon} text-[11px]`}></i>
+                      <span>{op.label}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
             <div className="relative w-full xl:w-96">
               <input
                 type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, SKU, description...") : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : "Search ID, PO, customer, project...")}
