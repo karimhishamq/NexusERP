@@ -5058,11 +5058,19 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             )}
             <div className="relative w-full xl:w-96">
               <input
-                type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, component SKU, description...") : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : (t("finance.orders.searchOrders") || "Search ID, PO, customer, project (or 'non-project')..."))}
-                className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
+                type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, SKU, description...") : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : "Search ID, PO, customer, project...")}
+                className="peer w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
                 value={search} onChange={e => setSearch(e.target.value)}
               />
               <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
+              {/* The shorter placeholder fits the box; the rest of the old hint shows under the box while typing in it */}
+              {activeTab === 'orders' && (
+                <div data-testid="finance-search-hint" className="hidden peer-focus:block absolute start-0 top-full mt-1.5 z-30 w-full px-3 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-[11px] font-medium text-slate-500 leading-snug" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                  {language === 'ar'
+                    ? 'يبحث في رقم الطلب، أمر شراء العميل، العميل والمشروع. اكتب "project" أو "non-project" لعرض طلبات المشاريع فقط أو الطلبات بدون مشروع فقط.'
+                    : 'Searches the order number, customer PO, customer and project. Type "project" or "non-project" to show only project orders or only non-project orders.'}
+                </div>
+              )}
             </div>
           </div>
         )}
