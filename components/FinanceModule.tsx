@@ -2336,6 +2336,32 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     setDetailOrderIds(prev => ({ ...prev, [orderId]: false }));
     setExpandedOrderIds(prev => ({ ...prev, [orderId]: false }));
   };
+  // The "⋯" menu of a full order row (Use Wallet, Gov, Hold, Reject). Placed with position: fixed next to its button so the
+  // table's scroll box does not clip it; it closes on a click outside it, on scroll and on resize.
+  const [actionsMenu, setActionsMenu] = useState<{ id: string; style: React.CSSProperties } | null>(null);
+  const toggleActionsMenu = (orderId: string, button: HTMLElement) => {
+    if (actionsMenu?.id === orderId) { setActionsMenu(null); return; }
+    const r = button.getBoundingClientRect();
+    const width = 224;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, r.right - width));
+    const style: React.CSSProperties = r.bottom + 220 > window.innerHeight
+      ? { position: 'fixed', left, bottom: window.innerHeight - r.top + 4, width }
+      : { position: 'fixed', left, top: r.bottom + 4, width };
+    setActionsMenu({ id: orderId, style });
+  };
+  useEffect(() => {
+    if (!actionsMenu) return;
+    const onDown = (e: MouseEvent) => { if (!(e.target as HTMLElement)?.closest?.('[data-actions-menu]')) setActionsMenu(null); };
+    const close = () => setActionsMenu(null);
+    document.addEventListener('mousedown', onDown, true);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [actionsMenu]);
 
   const toggleProjectHistory = (groupId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -8294,46 +8320,84 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                 <span className="mt-0.5">{language === 'ar' ? 'استلام' : 'Receive'}</span>
                                 <span>{language === 'ar' ? 'دفعة' : 'Payment'}</span>
                               </button>
-                              {(() => { // R46: pay this PO with money already in the customer's wallets (general or any of its project wallets)
+                              {/* Gov. e-invoice requested and not uploaded yet: the status stays visible on the row */}
+                              {o.einvoiceRequested && !o.einvoiceFile && (
+                                <span className="w-8 h-8 bg-amber-50 text-amber-600 border border-amber-200 rounded-lg text-[8px] font-black uppercase flex items-center justify-center shrink-0" title="Gov Invoice Requested">
+                                  <i className="fa-solid fa-clock"></i>
+                                </span>
+                              )}
+                              {/* Use Wallet, Gov, Hold and Reject moved into the "⋯" menu (same actions, same order) */}
+                              {(() => {
+                                // R46: pay this PO with money already in the customer's wallets (general or any of its project wallets)
                                 const custR46 = (customers || []).find(c => String(c.name || '').trim().toLowerCase() === String(o.customerName || '').trim().toLowerCase());
-                                if (!custR46) return null;
+                                const isAr = language === 'ar';
+                                const item = 'w-full flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-start transition-colors';
                                 return (
-                                  <button
-                                    data-testid={`po-wallet-move-${o.id}`}
-                                    onClick={() => setMoveModal({ mode: 'wallet', customerId: custR46.id, orderId: o.id })}
-                                    className="px-2 py-1 min-h-[32px] bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[8px] font-black uppercase shadow-sm shrink-0 flex flex-col items-center justify-center text-center leading-tight"
-                                    title={language === 'ar' ? 'سداد أمر الشراء من أموال محفظة العميل' : 'Pay this PO from the customer wallet'}
-                                  >
-                                    <i className="fa-solid fa-wallet text-[9px]"></i>
-                                    <span className="mt-0.5">{language === 'ar' ? 'من' : 'Use'}</span>
-                                    <span>{language === 'ar' ? 'المحفظة' : 'Wallet'}</span>
-                                  </button>
+                                  <div className="shrink-0" data-actions-menu>
+                                    <button
+                                      type="button"
+                                      data-testid={`finance-more-actions-${o.id}`}
+                                      onClick={(e) => toggleActionsMenu(o.id, e.currentTarget)}
+                                      className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${actionsMenu?.id === o.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                                      title={isAr ? 'إجراءات أخرى' : 'More actions'}
+                                    >
+                                      <i className="fa-solid fa-ellipsis text-xs"></i>
+                                    </button>
+                                    {actionsMenu?.id === o.id && (
+                                      <div style={actionsMenu.style} className="z-[200] bg-white border border-slate-200 rounded-xl shadow-xl py-1" dir={isAr ? 'rtl' : 'ltr'} data-testid={`finance-more-actions-menu-${o.id}`}>
+                                        {custR46 && (
+                                          <button
+                                            type="button"
+                                            data-testid={`po-wallet-move-${o.id}`}
+                                            onClick={() => { setActionsMenu(null); setMoveModal({ mode: 'wallet', customerId: custR46.id, orderId: o.id }); }}
+                                            className={`${item} text-slate-700 hover:bg-blue-50`}
+                                            title={isAr ? 'سداد أمر الشراء من أموال محفظة العميل' : 'Pay this PO from the customer wallet'}
+                                          >
+                                            <i className="fa-solid fa-wallet w-4 text-blue-600"></i>
+                                            {isAr ? 'السداد من المحفظة' : 'Use wallet'}
+                                          </button>
+                                        )}
+                                        {!o.einvoiceRequested && (
+                                          <button
+                                            type="button"
+                                            onClick={async () => {
+                                              setActionsMenu(null);
+                                              if (window.confirm(`Request official Gov. E-Invoice for ${o.internalOrderNumber}?`)) {
+                                                await dataService.requestEInvoice(o.id);
+                                                fetchData();
+                                              }
+                                            }}
+                                            className={`${item} text-slate-700 hover:bg-amber-50`}
+                                            title="Request Gov. E-Invoice"
+                                          >
+                                            <i className="fa-solid fa-landmark w-4 text-amber-600"></i>
+                                            {isAr ? 'طلب فاتورة إلكترونية حكومية' : 'Request Gov. e-invoice'}
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => { setActionsMenu(null); setDecisionModal({ type: 'orderHold', entityId: o.id, entityName: o.internalOrderNumber, currentValue: o.status === OrderStatus.IN_HOLD }); }}
+                                          className={`${item} text-slate-700 hover:bg-amber-50`}
+                                          title="Toggle Hold"
+                                        >
+                                          <i className="fa-solid fa-hand w-4 text-amber-500"></i>
+                                          {o.status === OrderStatus.IN_HOLD ? (isAr ? 'إلغاء التعليق' : 'Release hold') : (isAr ? 'تعليق الطلب' : 'Put on hold')}
+                                        </button>
+                                        <div className="my-1 border-t border-slate-100"></div>
+                                        <button
+                                          type="button"
+                                          onClick={() => { setActionsMenu(null); setDecisionModal({ type: 'orderReject', entityId: o.id, entityName: o.internalOrderNumber }); }}
+                                          className={`${item} text-rose-600 hover:bg-rose-50`}
+                                          title="Reject Order"
+                                        >
+                                          <i className="fa-solid fa-ban w-4"></i>
+                                          {isAr ? 'رفض الطلب' : 'Reject order'}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
                                 );
                               })()}
-                              <div className="flex gap-1 items-center shrink-0">
-                                {!o.einvoiceRequested && (
-                                  <button
-                                    onClick={async () => {
-                                      if (window.confirm(`Request official Gov. E-Invoice for ${o.internalOrderNumber}?`)) {
-                                        await dataService.requestEInvoice(o.id);
-                                        fetchData();
-                                      }
-                                    }}
-                                    className="w-8 h-8 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[8px] font-black uppercase shadow-sm transition-all shrink-0 flex flex-col items-center justify-center text-center leading-none"
-                                    title="Request Gov. E-Invoice"
-                                  >
-                                    <i className="fa-solid fa-landmark text-[10px] mb-0.5"></i>
-                                    <span>{language === 'ar' ? 'حكومي' : 'Gov'}</span>
-                                  </button>
-                                )}
-                                {o.einvoiceRequested && !o.einvoiceFile && (
-                                  <span className="w-8 h-8 bg-amber-50 text-amber-600 border border-amber-200 rounded-lg text-[8px] font-black uppercase flex items-center justify-center shrink-0" title="Gov Invoice Requested">
-                                    <i className="fa-solid fa-clock"></i>
-                                  </span>
-                                )}
-                                <button onClick={() => setDecisionModal({ type: 'orderHold', entityId: o.id, entityName: o.internalOrderNumber, currentValue: o.status === OrderStatus.IN_HOLD })} className="p-1 text-slate-300 hover:text-amber-500 transition-colors shrink-0" title="Toggle Hold"><i className="fa-solid fa-hand text-xs"></i></button>
-                                <button onClick={() => setDecisionModal({ type: 'orderReject', entityId: o.id, entityName: o.internalOrderNumber })} className="p-1 text-slate-300 hover:text-rose-500 transition-colors shrink-0" title="Reject Order"><i className="fa-solid fa-ban text-xs"></i></button>
-                              </div>
                             </div>
                           </td>
                         );
