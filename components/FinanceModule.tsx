@@ -2268,7 +2268,6 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   const [historyFrom, setHistoryFrom] = useState('');
   const [historyTo, setHistoryTo] = useState('');
   const [blanketHistorySearch, setBlanketHistorySearch] = useState('');
-  const [customerWalletSearch, setCustomerWalletSearch] = useState('');
   const [projectWalletSearch, setProjectWalletSearch] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'orderDate', direction: 'desc' });
   // v1.0001247: the History tab's 'Sort by' selection has its own state (it shared sortConfig with the Orders tab headers)
@@ -2518,6 +2517,21 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
       </div>
     );
   };
+
+  // Finance > Customer Accounts & Wallets: one search box, shown in both views (All Customer Accounts, Blanket Settlements)
+  const renderCustomerSearch = () => (
+    <div className="relative w-full md:w-96">
+      <input
+        type="text"
+        data-testid="customer-accounts-search"
+        placeholder={language === 'ar' ? 'ابحث باسم العميل، البريد، المشروع...' : "Search customer name, email, project..."}
+        className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm text-xs"
+        value={customerAccountSearch}
+        onChange={e => setCustomerAccountSearch(e.target.value)}
+      />
+      <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+    </div>
+  );
 
   // Supplier Payments state
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>(['all']);
@@ -5122,7 +5136,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           <LanguageToggle />
           {/* The Finance tabs are picked from the side bar (Finance Operations dropdown in App.tsx); the tab bar was removed here. */}
         </div>
-        {activeTab === 'supplier_reporting' || activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
+        {activeTab === 'supplier_reporting' || activeTab === 'contracts' || activeTab === 'customer_wallets' || activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
           <div className="flex items-center gap-3 w-full xl:w-auto">
             {renderRowsLevelSwitch()}
             <div className="relative w-full xl:w-96">
@@ -5161,15 +5175,6 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
               type="text" placeholder={language === 'ar' ? 'ابحث في الطلبات الإطارية، العقود، المشاريع...' : "Search blanket orders, contracts, projects..."}
               className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
               value={blanketHistorySearch} onChange={e => setBlanketHistorySearch(e.target.value)}
-            />
-            <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
-          </div>
-        ) : activeTab === 'customer_wallets' ? (
-          <div className="relative w-full xl:w-96">
-            <input
-              type="text" placeholder={language === 'ar' ? 'ابحث باسم العميل، المشروع، البريد...' : "Search customer, project name, email..."}
-              className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
-              value={customerWalletSearch} onChange={e => setCustomerWalletSearch(e.target.value)}
             />
             <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
           </div>
@@ -5229,10 +5234,10 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 <i className="fa-solid fa-file-contract text-xl"></i>
               </div>
               <div>
-                <div className="font-black text-slate-800 uppercase tracking-widest text-lg">
+                <div className="font-bold text-slate-800 text-lg">
                   {language === 'ar' ? 'العقود الإطارية' : 'Blanket Contracts'}
                 </div>
-                <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">
+                <div className="text-[12px] text-slate-500 font-medium mt-1">
                   {language === 'ar' ? 'اتفاقيات إطارية — ترتبط طلبات التسوية برقم العقد' : 'Framework agreements — settling orders link to the contract ID'}
                 </div>
               </div>
@@ -5261,6 +5266,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
               rowKey={(c) => c.id}
               emptyMessage={language === 'ar' ? 'لم يتم العثور على عقود إطارية نشطة' : "No active blanket contracts found"}
               storageKey="finance-contracts-table"
+              theadClassName="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b"
               firstSortDir="desc"
               sharedSort
             />
@@ -5425,99 +5431,90 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           {/* ALL CUSTOMER ACCOUNTS VIEW */}
           {customerViewMode === 'all_accounts' && (
             <div className="px-8 pb-8 space-y-6">
-              {/* 6 Summary Cards */}
+              {/* 6 Summary Cards: white, as on Finance > Orders; the small line under the number fades in while the mouse is over the card */}
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-users text-slate-500"></i> {language === 'ar' ? 'العملاء النشطون' : 'Active Customers'}
                   </div>
                   <div className="text-xl font-black text-slate-800 font-mono">
                     {customerAccountsView.length}
                   </div>
-                  <div className="text-[8px] font-bold text-slate-400 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? 'باستثناء المخزون الداخلي' : 'Excl. Internal Stock'}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-blue-700 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-file-invoice text-blue-600"></i> {language === 'ar' ? 'المبيعات المفوترة' : 'Invoiced Sales'}
                   </div>
                   <div className="text-xl font-black text-blue-900 font-mono">
                     {customerAccountsView.reduce((s, c) => s + c.totalInvoicedGross, 0).toLocaleString()}
                   </div>
-                  <div className="text-[8px] font-bold text-blue-600 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? `صافي: ${customerAccountsView.reduce((s, c) => s + c.totalInvoicedNet, 0).toLocaleString()} ج.م` : `Net: ${customerAccountsView.reduce((s, c) => s + c.totalInvoicedNet, 0).toLocaleString()} L.E.`}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-emerald-700 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-money-bill-wave text-emerald-600"></i> {language === 'ar' ? 'التحصيلات النقدية' : 'Cash Collections'}
                   </div>
                   <div className="text-xl font-black text-emerald-900 font-mono">
                     {customerAccountsView.reduce((s, c) => s + c.totalPaid, 0).toLocaleString()}
                   </div>
-                  <div className="text-[8px] font-bold text-emerald-600 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? 'المحصل حتى تاريخه (ج.م)' : 'Paid to Date (L.E.)'}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-rose-700 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-circle-exclamation text-rose-600"></i> {language === 'ar' ? 'مستحقات العملاء (AR)' : 'Customer AR (Due)'}
                   </div>
                   <div className="text-xl font-black text-rose-900 font-mono">
                     {customerAccountsView.reduce((s, c) => s + c.totalAR, 0).toLocaleString()}
                   </div>
-                  <div className="text-[8px] font-bold text-rose-600 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? 'فواتير قيد السداد' : 'Outstanding Invoices'}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-teal-700 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-wallet text-teal-600"></i> {language === 'ar' ? 'الدفعات المقدمة والمحافظ' : 'Advances / Wallets'}
                   </div>
                   <div className="text-xl font-black text-teal-900 font-mono">
                     {customerAccountsView.reduce((s, c) => s + c.combinedWalletBalance, 0).toLocaleString()}
                   </div>
-                  <div className="text-[8px] font-bold text-teal-600 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? 'دفعات مقدمة محتجزة' : 'Prepayments Held'}
                   </div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
-                  <div className="text-[9px] font-black uppercase tracking-wider text-indigo-700 mb-1 flex items-center gap-1.5">
+                <div className="group/card p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all">
+                  <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1.5">
                     <i className="fa-solid fa-chart-line text-indigo-600"></i> {language === 'ar' ? 'الأرباح المحققة' : 'Realized Profit'}
                   </div>
                   <div className="text-xl font-black text-indigo-900 font-mono">
                     {customerAccountsView.reduce((s, c) => s + c.totalRealizedProfit, 0).toLocaleString()}
                   </div>
-                  <div className="text-[8px] font-bold text-indigo-600 mt-1 uppercase">
+                  <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                     {language === 'ar' ? `تقديري: ${customerAccountsView.reduce((s, c) => s + c.totalProjectedProfit, 0).toLocaleString()} ج.م` : `Est: ${customerAccountsView.reduce((s, c) => s + c.totalProjectedProfit, 0).toLocaleString()} L.E.`}
                   </div>
                 </div>
               </div>
 
-              {/* Search bar */}
+              {/* Search bar (the same box and text in both views) */}
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div className="relative w-full md:w-96">
-                  <input
-                    type="text"
-                    placeholder={language === 'ar' ? 'ابحث باسم العميل، البريد، المشروع...' : "Search customer name, email, project..."}
-                    className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm text-xs"
-                    value={customerAccountSearch}
-                    onChange={e => setCustomerAccountSearch(e.target.value)}
-                  />
-                  <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
-                </div>
+                {renderCustomerSearch()}
               </div>
 
               {/* Customer Accounts Master Table */}
               <div className="overflow-x-auto rounded-3xl border border-slate-200 shadow-xs">
                 <table className="w-full text-start text-xs" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                  <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                  <thead className="bg-slate-100 text-[12px] font-semibold text-slate-500">
                     <tr>
                       <SortTh sorter={fs} table="custAccounts" col="customer" className="px-6 py-4">{language === 'ar' ? 'كيان العميل' : 'Customer Entity'}</SortTh>
                       <SortTh sorter={fs} table="custAccounts" col="orders" className="px-4 py-4 text-center">{language === 'ar' ? 'الطلبات' : 'Orders'}</SortTh>
@@ -5619,17 +5616,6 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                     <i className="fa-solid fa-plus text-[8px]"></i>
                                     <span>{language === 'ar' ? 'إيداع دفعة' : 'Deposit Adv'}</span>
                                   </button>
-                                  {/* R46: move money already in this customer's wallet (general or a project wallet) to one of its POs or projects */}
-                                  <button
-                                    type="button"
-                                    data-testid={`wallet-move-${ca.customer.id}`}
-                                    onClick={() => setMoveModal({ mode: 'wallet', customerId: ca.customer.id })}
-                                    className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
-                                    title={language === 'ar' ? 'نقل أموال من محفظة العميل إلى أمر شراء أو مشروع' : 'Move money from the customer wallet to a PO or a project'}
-                                  >
-                                    <i className="fa-solid fa-right-left text-[8px]"></i>
-                                    <span>{language === 'ar' ? 'نقل أموال المحفظة' : 'Move wallet money'}</span>
-                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => setExpandedCustomerIds(prev => ({ ...prev, [ca.customer.id]: !prev[ca.customer.id] }))}
@@ -5638,15 +5624,42 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                     <span>{language === 'ar' ? `الطلبات (${ca.orderCount})` : `Orders (${ca.orderCount})`}</span>
                                     <i className={`fa-solid fa-chevron-${isExpanded ? 'up' : 'down'} text-[8px]`}></i>
                                   </button>
-                                  <button
-                                    type="button" data-testid={`cust-statement-${ca.customer.id}`}
-                                    onClick={() => setStmtTarget({ kind: 'customer', id: ca.customer.id, name: ca.customer.name })}
-                                    className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-all inline-flex items-center gap-1 cursor-pointer"
-                                    title={language === 'ar' ? 'كشف حساب العميل بالتاريخ مع الطباعة' : 'Dated customer statement with print'}
-                                  >
-                                    <i className="fa-solid fa-file-lines text-[8px]"></i>
-                                    <span>{language === 'ar' ? 'كشف حساب' : 'Statement'}</span>
-                                  </button>
+                                  {/* Less-used actions in a ⋯ menu (as on Finance > Orders): R46 move wallet money, and the dated statement */}
+                                  <div className="shrink-0" data-actions-menu>
+                                    <button
+                                      type="button"
+                                      data-testid={`cust-more-actions-${ca.customer.id}`}
+                                      onClick={(e) => toggleActionsMenu(`cust-${ca.customer.id}`, e.currentTarget)}
+                                      className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${actionsMenu?.id === `cust-${ca.customer.id}` ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                                      title={language === 'ar' ? 'إجراءات أخرى' : 'More actions'}
+                                    >
+                                      <i className="fa-solid fa-ellipsis text-xs"></i>
+                                    </button>
+                                    {actionsMenu?.id === `cust-${ca.customer.id}` && (
+                                      <div style={actionsMenu.style} className="z-[200] bg-white border border-slate-200 rounded-xl shadow-xl py-1" dir={language === 'ar' ? 'rtl' : 'ltr'} data-testid={`cust-more-actions-menu-${ca.customer.id}`}>
+                                        <button
+                                          type="button"
+                                          data-testid={`wallet-move-${ca.customer.id}`}
+                                          onClick={() => { setActionsMenu(null); setMoveModal({ mode: 'wallet', customerId: ca.customer.id }); }}
+                                          className="w-full flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-start transition-colors text-slate-700 hover:bg-blue-50"
+                                          title={language === 'ar' ? 'نقل أموال من محفظة العميل إلى أمر شراء أو مشروع' : 'Move money from the customer wallet to a PO or a project'}
+                                        >
+                                          <i className="fa-solid fa-right-left w-4 text-blue-600"></i>
+                                          {language === 'ar' ? 'نقل أموال المحفظة' : 'Move wallet money'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          data-testid={`cust-statement-${ca.customer.id}`}
+                                          onClick={() => { setActionsMenu(null); setStmtTarget({ kind: 'customer', id: ca.customer.id, name: ca.customer.name }); }}
+                                          className="w-full flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-start transition-colors text-slate-700 hover:bg-indigo-50"
+                                          title={language === 'ar' ? 'كشف حساب العميل بالتاريخ مع الطباعة' : 'Dated customer statement with print'}
+                                        >
+                                          <i className="fa-solid fa-file-lines w-4 text-indigo-600"></i>
+                                          {language === 'ar' ? 'كشف حساب' : 'Statement'}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               </td>
                             </tr>
@@ -5671,7 +5684,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                     ) : (
                                       <div className="overflow-x-auto">
                                         <table className="w-full text-start text-xs" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                                          <thead className="bg-slate-50 text-[8px] font-black uppercase text-slate-400 tracking-widest">
+                                          <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500">
                                             <tr>
                                               <SortTh sorter={fs} table={`custOrders-${ca.customer.id}`} col="order" className="px-4 py-2.5">{language === 'ar' ? 'الطلب / المرجع' : 'Order / Ref'}</SortTh>
                                               <SortTh sorter={fs} table={`custOrders-${ca.customer.id}`} col="project" className="px-4 py-2.5">{language === 'ar' ? 'المشروع' : 'Project'}</SortTh>
@@ -5757,11 +5770,15 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           {/* BLANKET SETTLEMENTS VIEW */}
           {customerViewMode === 'blanket_settlements' && (
             <div className="px-8 pb-8 space-y-4">
+            {/* Search bar (the same box and text in both views; it was the box at the top of Finance) */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              {renderCustomerSearch()}
+            </div>
             {customers
               .filter(c => {
                 if (c.name.trim().toLowerCase() === 'internal stock') return false;
-                if (!customerWalletSearch) return true;
-                const q = customerWalletSearch.toLowerCase().trim();
+                if (!customerAccountSearch) return true;
+                const q = customerAccountSearch.toLowerCase().trim();
                 return (
                   c.name.toLowerCase().includes(q) ||
                   (c.email || '').toLowerCase().includes(q) ||
@@ -5829,7 +5846,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                     </div>
                   ) : (
                     <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-start" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                      <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                      <thead className="bg-slate-100 text-[12px] font-semibold text-slate-500">
                         <tr>
                           <SortTh sorter={fs} table={`blanketSettle-${customer.id}`} col="project" className="px-6 py-3">{language === 'ar' ? 'المشروع' : 'Project'}</SortTh>
                           <SortTh sorter={fs} table={`blanketSettle-${customer.id}`} col="balance" className="px-6 py-3 text-end">{language === 'ar' ? 'رصيد المحفظة' : 'Wallet Balance'}</SortTh>
