@@ -2269,6 +2269,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   const [historyTo, setHistoryTo] = useState('');
   const [blanketHistorySearch, setBlanketHistorySearch] = useState('');
   const [projectWalletSearch, setProjectWalletSearch] = useState('');
+  // Finance > Project Wallets: projects opened from their short line (every project starts as one line)
+  const [pwOpenProjects, setPwOpenProjects] = useState<Record<string, boolean>>({});
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'orderDate', direction: 'desc' });
   // v1.0001247: the History tab's 'Sort by' selection has its own state (it shared sortConfig with the Orders tab headers)
   const [historySort, setHistorySort] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'timestamp', direction: 'desc' });
@@ -5917,10 +5919,10 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 <i className="fa-solid fa-diagram-project text-xl"></i>
               </div>
               <div>
-                <div className="font-black text-slate-800 uppercase tracking-widest text-lg">
+                <div className="font-bold text-slate-800 text-lg">
                   {language === 'ar' ? 'محافظ المشاريع' : 'Project Wallets'}
                 </div>
-                <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">
+                <div className="text-[12px] text-slate-500 font-medium mt-1">
                   {language === 'ar' ? 'أرصدة الدائن والمدين للمحافظ مجمعة حسب المشروع من تسويات العقود الإطارية' : 'Wallet credit and debt balances aggregated by project from blanket contract settlements'}
                 </div>
               </div>
@@ -5945,21 +5947,76 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             </div>
           </div>
 
-          <div className="px-3 sm:px-8 pb-8 space-y-4">
+          <div className="px-3 sm:px-8 pb-8 space-y-3">
             {projectWallets.map(item => {
               const isDebt = item.totalBalance < 0;
+              // Short line first (project, customers, balance); Details opens the full card, Show less closes it again
+              if (!pwOpenProjects[item.projectName]) {
+                const pwCur = language === 'ar' ? 'ج.م' : 'L.E.';
+                const pwCustomers = item.allocations.map(a => a.customer.name).join(', ');
+                const openPw = () => setPwOpenProjects(prev => ({ ...prev, [item.projectName]: true }));
+                return (
+                  <div
+                    key={item.projectName}
+                    data-testid="pw-compact"
+                    data-project={item.projectName}
+                    role="button"
+                    tabIndex={0}
+                    onClick={openPw}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPw(); } }}
+                    className={`flex items-center gap-6 flex-wrap px-4 sm:px-6 py-3 border rounded-2xl cursor-pointer select-none transition-colors ${isDebt ? 'border-rose-200 bg-rose-50/40 hover:bg-rose-50' : 'border-slate-200 bg-white hover:bg-blue-50/60'}`}
+                    title={language === 'ar' ? 'انقر لعرض التفاصيل' : 'Click to show details'}
+                  >
+                    <div className="flex items-center gap-3 min-w-[240px] flex-1">
+                      <i className="fa-solid fa-folder text-violet-500"></i>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-bold text-violet-700 break-words [overflow-wrap:anywhere]">
+                          {item.projectName}
+                          <span className="ms-2 text-[11px] font-medium text-slate-400">
+                            {item.orders.length} {item.orders.length === 1 ? (language === 'ar' ? 'طلب إطاري' : 'blanket order') : (language === 'ar' ? 'طلبات إطارية' : 'blanket orders')}
+                          </span>
+                        </div>
+                        <div className="text-[12px] font-medium text-slate-600 truncate max-w-[520px]" title={pwCustomers}>
+                          {pwCustomers || (language === 'ar' ? 'لا توجد تخصيصات للعملاء' : 'No customer allocations')}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col leading-tight shrink-0 text-end">
+                      <span className="text-[11px] font-medium text-slate-400">
+                        {isDebt ? (language === 'ar' ? 'إجمالي دين المشروع' : 'Total project debt') : (language === 'ar' ? 'إجمالي محفظة المشروع' : 'Total project wallet')}
+                      </span>
+                      <span className={`text-[14px] font-semibold font-mono ${isDebt ? 'text-rose-600' : item.totalBalance > 0 ? 'text-emerald-600' : 'text-slate-500'}`}>
+                        {item.totalBalance > 0 ? `+${item.totalBalance.toLocaleString()} ${pwCur}` : isDebt ? `-${Math.abs(item.totalBalance).toLocaleString()} ${pwCur}` : `0.00 ${pwCur}`}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                      {language === 'ar' ? 'التفاصيل' : 'Details'} <i className="fa-solid fa-chevron-down text-[9px]"></i>
+                    </span>
+                  </div>
+                );
+              }
               return (
                 <div key={item.projectName} className={`border rounded-3xl overflow-hidden ${isDebt ? 'border-rose-200' : 'border-slate-200'}`}>
                   {/* Project Header */}
                   <div data-testid="pw-header" className={`flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 py-4 ${isDebt ? 'bg-rose-900' : 'bg-slate-900'}`}>
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1 basis-full sm:basis-auto">
+                      {/* Back to the short line */}
+                      <button
+                        type="button"
+                        data-testid="pw-show-less"
+                        onClick={() => setPwOpenProjects(prev => { const next = { ...prev }; delete next[item.projectName]; return next; })}
+                        className="w-6 h-6 mt-1.5 sm:mt-0 rounded-md bg-white/10 hover:bg-white/20 text-white/80 border border-white/20 flex items-center justify-center shrink-0"
+                        title={language === 'ar' ? 'عرض مختصر' : 'Show less'}
+                      >
+                        <i className="fa-solid fa-chevron-up text-[9px]"></i>
+                      </button>
                       <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isDebt ? 'bg-rose-500/20 text-rose-300' : 'bg-violet-500/20 text-violet-300'}`}>
                         <i className="fa-solid fa-diagram-project"></i>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="font-black text-white text-base flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                           <span data-testid="pw-name" className="min-w-0 break-words [overflow-wrap:anywhere]">{item.projectName}</span>
-                          <span className="shrink-0 px-2 py-0.5 rounded-md bg-white/10 text-white/80 font-sans text-[10px] font-black uppercase tracking-wider">
+                          <span className="shrink-0 px-2 py-0.5 rounded-md bg-white/10 text-white/80 font-sans text-[11px] font-semibold">
                             {item.orders.length} {item.orders.length === 1 ? (language === 'ar' ? 'طلب إطاري' : 'Blanket Order') : (language === 'ar' ? 'طلبات إطارية' : 'Blanket Orders')}
                           </span>
                         </div>
@@ -5973,24 +6030,24 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                       </div>
                     </div>
                     <div className="text-end shrink-0">
-                      <div className="text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                      <div className="text-[11px] font-medium text-slate-400">
                         {isDebt ? (language === 'ar' ? 'إجمالي دين المشروع' : 'Total Project Debt') : (language === 'ar' ? 'إجمالي محفظة المشروع' : 'Total Project Wallet')}
                       </div>
                       <div className={`text-lg font-black font-mono ${isDebt ? 'text-rose-400' : 'text-emerald-400'}`}>
                         {item.totalBalance > 0 ? `+${item.totalBalance.toLocaleString()} ${language === 'ar' ? 'ج.م' : 'L.E.'}` : item.totalBalance < 0 ? `-${Math.abs(item.totalBalance).toLocaleString()} ${language === 'ar' ? 'ج.م' : 'L.E.'}` : `0.00 ${language === 'ar' ? 'ج.م' : 'L.E.'}`}
-                        {isDebt && <span className="text-[9px] font-black ml-1.5 opacity-70 uppercase font-sans tracking-wider">{language === 'ar' ? '(دين)' : '(Debt)'}</span>}
+                        {isDebt && <span className="text-[11px] font-semibold ml-1.5 opacity-70 font-sans">{language === 'ar' ? '(دين)' : '(Debt)'}</span>}
                       </div>
                     </div>
                   </div>
 
                   {/* Customer Allocations Table */}
                   <div className="p-3 sm:p-6 bg-slate-50/50 space-y-4">
-                    <div className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
+                    <div className="text-[12px] font-semibold text-slate-600">
                       {language === 'ar' ? 'تخصيصات العملاء والطلبات الإطارية للمشروع' : 'Customer Allocations & Project Blanket Orders'}
                     </div>
                     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                       <table className="w-full text-start" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                        <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                        <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
                           <tr>
                             <SortTh sorter={fs} table={`pwAlloc-${item.projectName}`} col="customer" className="px-6 py-3">{language === 'ar' ? 'العميل' : 'Customer'}</SortTh>
                             <SortTh sorter={fs} table={`pwAlloc-${item.projectName}`} col="orders" className="px-6 py-3">{language === 'ar' ? 'الطلبات الإطارية المرتبطة' : 'Related Blanket Orders'}</SortTh>
@@ -6084,9 +6141,9 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             {(arData || apData) && (
               <div data-testid="ar-ap" className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
                 <div className="border border-slate-200 rounded-2xl p-4">
-                  <div className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2">{language === 'ar' ? 'حسابات القبض (العملاء)' : 'Accounts Receivable (customers owe us)'}: {Number(arData?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                  <div className="text-[13px] font-semibold text-slate-700 mb-2">{language === 'ar' ? 'حسابات القبض (العملاء)' : 'Accounts Receivable (customers owe us)'}: {Number(arData?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
                   <table className="w-full text-xs">
-                    <thead className="text-[9px] font-black uppercase text-slate-400 tracking-widest"><tr>
+                    <thead className="text-[12px] font-semibold text-slate-500"><tr>
                       <SortTh sorter={fs} table="arByProject" col="name" className="py-1 text-start">{language === 'ar' ? 'العميل / المشروع' : 'Customer / Project'}</SortTh>
                       <SortTh sorter={fs} table="arByProject" col="amount" className="py-1 text-right">{language === 'ar' ? 'المستحق' : 'Receivable'}</SortTh>
                     </tr></thead>
@@ -6095,9 +6152,9 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   </tbody></table>
                 </div>
                 <div className="border border-slate-200 rounded-2xl p-4">
-                  <div className="text-xs font-black uppercase tracking-widest text-slate-500 mb-2">{language === 'ar' ? 'حسابات الدفع (الموردون)' : 'Accounts Payable (we owe suppliers)'}: {Number(apData?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                  <div className="text-[13px] font-semibold text-slate-700 mb-2">{language === 'ar' ? 'حسابات الدفع (الموردون)' : 'Accounts Payable (we owe suppliers)'}: {Number(apData?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
                   <table className="w-full text-xs">
-                    <thead className="text-[9px] font-black uppercase text-slate-400 tracking-widest"><tr>
+                    <thead className="text-[12px] font-semibold text-slate-500"><tr>
                       <SortTh sorter={fs} table="apBySupplier" col="name" className="py-1 text-start">{language === 'ar' ? 'المورد' : 'Supplier'}</SortTh>
                       <SortTh sorter={fs} table="apBySupplier" col="amount" className="py-1 text-right">{language === 'ar' ? 'المستحق' : 'Payable'}</SortTh>
                     </tr></thead>
@@ -6110,7 +6167,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
             {whtMissing && whtMissing.items && whtMissing.items.length > 0 && (
               <div data-testid="wht-missing" className="mt-6 bg-white border border-amber-300 rounded-2xl p-4">
-                <div className="text-xs font-black uppercase tracking-widest text-amber-700 mb-2">{language === 'ar' ? 'شهادات الخصم من المنبع المفقودة (يجب تحصيلها قبل 30 نوفمبر)' : 'Missing withholding certificates (collect by 30 November)'}: {Number(whtMissing.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                <div className="text-[13px] font-semibold text-amber-700 mb-2">{language === 'ar' ? 'شهادات الخصم من المنبع المفقودة (يجب تحصيلها قبل 30 نوفمبر)' : 'Missing withholding certificates (collect by 30 November)'}: {Number(whtMissing.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
                 <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-xs"><thead><tr className="text-left text-slate-500"><SortTh sorter={fs} table="whtMissing" col="customer">Customer</SortTh><SortTh sorter={fs} table="whtMissing" col="po">PO</SortTh><SortTh sorter={fs} table="whtMissing" col="date">Date</SortTh><SortTh sorter={fs} table="whtMissing" col="deadline">Deadline</SortTh><SortTh sorter={fs} table="whtMissing" col="amount" className="text-right">Amount</SortTh></tr></thead><tbody>
                   {fs.sort('whtMissing', whtMissing.items, { customer: (r: any) => r.customerName, po: (r: any) => r.internalOrderNumber, date: (r: any) => asDate(r.date), deadline: (r: any) => asDate(r.deadline), amount: (r: any) => Number(r.amount) }).map((r: any) => (<tr key={r.orderId} className={r.overdue ? 'text-red-600 font-bold' : ''}><td className="py-1">{r.customerName}</td><td>{r.internalOrderNumber}</td><td>{r.date}</td><td>{r.deadline}{r.overdue ? ' (OVERDUE)' : ''}</td><td className="text-right">{Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td></tr>))}
                 </tbody></table></div>

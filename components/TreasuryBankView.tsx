@@ -220,7 +220,7 @@ export const TreasuryBankView: React.FC<{ refreshKey?: number; companyName?: str
       {error && <div className="text-sm font-bold text-rose-600" data-testid="tb-error">{error}</div>}
       <div className="overflow-x-auto bg-white rounded-3xl border">
         <table className="w-full text-sm" data-testid="tb-table">
-          <thead><tr className="text-[10px] uppercase text-slate-500 border-b">
+          <thead><tr className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b">
             <th className="p-3 text-start">{isAr ? 'حساب النقدية' : 'Money account'}</th><th className="p-3 text-start">{isAr ? 'النوع' : 'Type'}</th>
             <th className="p-3 text-end">{isAr ? 'رصيد أول الفترة' : 'Opening balance'}</th><th className="p-3 text-end">{isAr ? 'وارد' : 'In'}</th>
             <th className="p-3 text-end">{isAr ? 'منصرف' : 'Out'}</th><th className="p-3 text-end">{isAr ? 'رصيد آخر الفترة' : 'Closing balance'}</th><th className="p-3 text-end">{isAr ? 'الحركات' : 'Movements'}</th><th></th></tr></thead>

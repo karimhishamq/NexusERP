@@ -139,7 +139,7 @@ const AccountsList: React.FC<{ accounts: Account[]; onAdjust?: (a: Account) => v
       <div className="hidden lg:block bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-start" dir={isAr ? 'rtl' : 'ltr'}>
-            <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+            <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
               <tr>
                 <SortTh sorter={sorter} table="accounts" col="account" className="px-8 py-5">{isAr ? 'الحساب' : 'Account'}</SortTh>
                 <SortTh sorter={sorter} table="accounts" col="group" className="px-8 py-5">{isAr ? 'المجموعة' : 'Group'}</SortTh>
@@ -291,8 +291,8 @@ export const InitialBalancesView: React.FC<{ refreshKey?: number; onChanged?: ()
             <i className="fa-solid fa-scale-unbalanced-flip"></i>
           </div>
           <div className="min-w-0">
-            <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">{isAr ? 'الأرصدة الافتتاحية' : 'Initial Balances'}</h3>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+            <h3 className="text-lg font-bold text-slate-800">{isAr ? 'الأرصدة الافتتاحية' : 'Initial Balances'}</h3>
+            <p className="text-[12px] font-medium text-slate-500 mt-0.5">
               {isAr ? 'المبلغ المؤكد يضاف إلى الرصيد الحالي للحساب (زيادة أو نقص) ويسجل في الدفتر' : 'The confirmed amount is added to the account\'s current balance (plus or minus) and recorded in the ledger'}
             </p>
           </div>
@@ -323,7 +323,7 @@ export const InitialBalancesView: React.FC<{ refreshKey?: number; onChanged?: ()
 
       {/* Audit trail of opening balances */}
       <div className="space-y-4">
-        <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight flex items-center gap-2">
+        <h3 className="text-[15px] font-bold text-slate-800 flex items-center gap-2">
           <i className="fa-solid fa-clock-rotate-left text-slate-400"></i> {isAr ? 'سجل الأرصدة الافتتاحية' : 'Opening balance history'}
         </h3>
         {history.length === 0 ? (
@@ -334,7 +334,7 @@ export const InitialBalancesView: React.FC<{ refreshKey?: number; onChanged?: ()
           <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start min-w-[720px]" dir={isAr ? 'rtl' : 'ltr'} data-testid="ob-history">
-                <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
                   <tr>
                     <SortTh sorter={histSort} table="obHistory" col="date" className="px-6 py-4">{isAr ? 'التاريخ' : 'Date'}</SortTh>
                     <SortTh sorter={histSort} table="obHistory" col="account" className="px-6 py-4">{isAr ? 'الحساب' : 'Account'}</SortTh>
@@ -491,8 +491,8 @@ const StockValueBlock: React.FC<{ stock: Position['stock'] }> = ({ stock }) => {
     <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden" data-testid="fp-stock">
       <div className="p-6 md:p-8 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight flex items-center gap-2"><i className="fa-solid fa-boxes-stacked text-slate-400"></i>{isAr ? 'قيمة المخزون الحالية' : 'Current Stock Value'}</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5"><span data-testid="fp-stock-basis">{isAr ? 'مقيم بالتكلفة: المكونات بآخر تكلفة، المنتجات بالتكلفة الفعلية أو تكلفة المكونات (سعر البيع فقط عند عدم وجود تكلفة)' : 'Valued at cost: components at last cost, products at real or component cost (selling price only when no cost is known)'}</span></p>
+          <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2"><i className="fa-solid fa-boxes-stacked text-slate-400"></i>{isAr ? 'قيمة المخزون الحالية' : 'Current Stock Value'}</h3>
+          <p className="text-[12px] font-medium text-slate-500 mt-0.5"><span data-testid="fp-stock-basis">{isAr ? 'مقيم بالتكلفة: المكونات بآخر تكلفة، المنتجات بالتكلفة الفعلية أو تكلفة المكونات (سعر البيع فقط عند عدم وجود تكلفة)' : 'Valued at cost: components at last cost, products at real or component cost (selling price only when no cost is known)'}</span></p>
         </div>
         <div className="text-end">
           <div className="text-2xl font-black text-slate-800" data-testid="fp-stock-total">{fmt(stock.totalOnHand)} {cur}</div>
@@ -522,7 +522,7 @@ const StockValueBlock: React.FC<{ stock: Position['stock'] }> = ({ stock }) => {
                 ) : (
                   <div className="overflow-x-auto rounded-2xl border border-slate-100">
                     <table className="w-full text-start min-w-[560px]" dir={isAr ? 'rtl' : 'ltr'}>
-                      <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                      <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500">
                         <tr>
                           <SortTh sorter={stockSort} table={`stockItems-${c.key}`} col="item" className="px-4 py-3">{isAr ? 'البند' : 'Item'}</SortTh>
                           <SortTh sorter={stockSort} table={`stockItems-${c.key}`} col="ref" className="px-4 py-3">{isAr ? 'المرجع' : 'Ref'}</SortTh>
@@ -586,18 +586,18 @@ export const FinancialPositionView: React.FC<{ refreshKey?: number }> = ({ refre
     <div className="space-y-8 animate-in fade-in duration-500" data-testid="financial-position-view">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {SUMMARY_TILES.map(tile => (
-          <div key={tile.key} className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm" data-testid={`fp-sum-${tile.key}`}>
-            <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-2"><i className={`fa-solid ${tile.icon}`}></i>{isAr ? tile.ar : tile.en}</div>
+          <div key={tile.key} className="group/card bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:border-slate-300 hover:shadow-md transition-all" data-testid={`fp-sum-${tile.key}`}>
+            <div className="text-[12px] font-semibold text-slate-600 mb-2 flex items-center gap-2"><i className={`fa-solid ${tile.icon} ${tile.color}`}></i>{isAr ? tile.ar : tile.en}</div>
             <div className={`text-2xl font-black tracking-tight break-words ${tile.color}`}>{fmt(pos.summary[tile.key] as number)} <span className="text-sm">{cur}</span></div>
             {tile.key === 'customerWallets' && pos.summary.customerWalletsOutsidePOs !== undefined && (
-              <div className="text-[10px] font-bold text-slate-400 mt-2 break-words" data-testid="fp-sum-customerWallets-split">
+              <div className="text-[11px] font-medium text-slate-500 mt-2 break-words opacity-0 group-hover/card:opacity-100 transition-opacity duration-150" data-testid="fp-sum-customerWallets-split">
                 {isAr ? `خارج أوامر الشراء ${fmt(pos.summary.customerWalletsOutsidePOs)} (= دفتر الأستاذ) · محافظ الأوامر ${fmt(pos.summary.poWallets || 0)}` : `Outside POs ${fmt(pos.summary.customerWalletsOutsidePOs)} (= Ledger) · PO wallets ${fmt(pos.summary.poWallets || 0)}`}
               </div>
             )}
           </div>
         ))}
-        <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm" data-testid="fp-sum-stock">
-          <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-2"><i className="fa-solid fa-boxes-stacked"></i>{isAr ? 'قيمة المخزون' : 'Stock value'}</div>
+        <div className="group/card bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm hover:border-slate-300 hover:shadow-md transition-all" data-testid="fp-sum-stock">
+          <div className="text-[12px] font-semibold text-slate-600 mb-2 flex items-center gap-2"><i className="fa-solid fa-boxes-stacked text-amber-600"></i>{isAr ? 'قيمة المخزون' : 'Stock value'}</div>
           <div className="text-2xl font-black tracking-tight text-amber-600 break-words">{fmt(pos.stock.totalOnHand)} <span className="text-sm">{cur}</span></div>
         </div>
       </div>
@@ -606,7 +606,7 @@ export const FinancialPositionView: React.FC<{ refreshKey?: number }> = ({ refre
 
       <div className="space-y-4">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-          <h3 className="text-sm font-black text-slate-800 uppercase tracking-tight flex items-center gap-2"><i className="fa-solid fa-scale-balanced text-slate-400"></i>{isAr ? 'أرصدة كل الحسابات' : 'All account balances'}</h3>
+          <h3 className="text-[15px] font-bold text-slate-800 flex items-center gap-2"><i className="fa-solid fa-scale-balanced text-slate-400"></i>{isAr ? 'أرصدة كل الحسابات' : 'All account balances'}</h3>
           <SearchBox value={f.search} onChange={f.setSearch} placeholder={isAr ? 'ابحث باسم الحساب...' : 'Search account...'} />
         </div>
         <GroupPills value={f.group} onChange={f.setGroup} counts={f.counts} />
@@ -787,7 +787,7 @@ export const AccountStatusView: React.FC<{ refreshKey?: number; companyName?: st
     ) : (
       <div className="overflow-x-auto rounded-2xl border border-slate-100" data-testid={`as-moves-${a.key}`}>
         <table className="w-full text-start min-w-[560px]" dir={isAr ? 'rtl' : 'ltr'}>
-          <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest">
+          <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500">
             <tr>
               <SortTh sorter={asSort} table={`asMoves-${a.key}`} col="date" className="px-4 py-3">{isAr ? 'التاريخ' : 'Date'}</SortTh>
               <SortTh sorter={asSort} table={`asMoves-${a.key}`} col="description" className="px-4 py-3">{isAr ? 'البيان' : 'Description'}</SortTh>
@@ -831,8 +831,8 @@ export const AccountStatusView: React.FC<{ refreshKey?: number; companyName?: st
             <i className="fa-solid fa-money-bill-transfer"></i>
           </div>
           <div className="min-w-0">
-            <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">{isAr ? 'حالة الحسابات' : 'Account Status'}</h3>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+            <h3 className="text-lg font-bold text-slate-800">{isAr ? 'حالة الحسابات' : 'Account Status'}</h3>
+            <p className="text-[12px] font-medium text-slate-500 mt-0.5">
               {isAr ? 'الوارد والمنصرف ورصيد كل حساب مالي خلال الفترة المختارة' : 'Money entered, money paid and the balance of every money account in the chosen date range'}
             </p>
           </div>
@@ -907,7 +907,7 @@ export const AccountStatusView: React.FC<{ refreshKey?: number; companyName?: st
           <div className="hidden lg:block bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-start" dir={isAr ? 'rtl' : 'ltr'} data-testid="as-table">
-                <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
                   <tr>
                     <SortTh sorter={asSort} table="asAccounts" col="account" className="px-6 py-5">{isAr ? 'الحساب' : 'Account'}</SortTh>
                     <SortTh sorter={asSort} table="asAccounts" col="group" className="px-6 py-5">{isAr ? 'المجموعة' : 'Group'}</SortTh>
