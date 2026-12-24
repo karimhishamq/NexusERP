@@ -713,6 +713,9 @@ interface GeneralLedgerViewProps {
 const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, customers = [], suppliers = [], supplierPayments, onRefresh, currentUser, searchQuery, ledgerAccounts = [], config }) => {
   const { t, language } = useLanguage();
   const glSort = useTableSort();
+  // The company balance sheet box starts folded to one line (the balance check); "Show balance sheet" opens it as before.
+  // Scripts that read figures inside the box (fb3650, fb3690, fb3710 uiD / uiS, fb4600 uiCard) click ledger-balance-toggle first.
+  const [showBalanceSheet, setShowBalanceSheet] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<'COST' | 'ADDITION'>('COST');
@@ -1544,7 +1547,40 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Enterprise Financial Position & Double-Entry Accounting Verification */}
+      {/* Enterprise Financial Position & Double-Entry Accounting Verification: folded to one line by default */}
+      {!showBalanceSheet ? (
+        <div data-testid="ledger-balance-folded" className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <i className="fa-solid fa-scale-balanced"></i>
+            </span>
+            <span className="text-[14px] font-semibold text-slate-800">{language === 'ar' ? 'الميزانية العمومية للشركة' : 'Company balance sheet'}</span>
+            {companyFinancials.isBalanced ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] font-semibold">
+                <i className="fa-solid fa-check"></i>
+                {language === 'ar'
+                  ? `المعادلة متوازنة (${companyFinancials.totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ج.م)`
+                  : `Equation Balanced (${companyFinancials.totalAssets.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L.E.)`}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[12px] font-semibold">
+                <i className="fa-solid fa-triangle-exclamation"></i>
+                {language === 'ar'
+                  ? `فارق: ${companyFinancials.variance.toFixed(2)} ج.م`
+                  : `Variance: ${companyFinancials.variance.toFixed(2)} L.E.`}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            data-testid="ledger-balance-toggle"
+            onClick={() => setShowBalanceSheet(true)}
+            className="px-3 py-2 rounded-xl text-[12px] font-semibold text-blue-600 hover:bg-blue-50 inline-flex items-center gap-1.5 transition-colors"
+          >
+            {language === 'ar' ? 'عرض الميزانية' : 'Show balance sheet'} <i className="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+        </div>
+      ) : (
       <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white rounded-[2rem] sm:rounded-[2.5rem] p-3 sm:p-8 border border-slate-800 shadow-2xl space-y-6 min-w-0">
         {/* Verification Banner */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-white/10 pb-6">
@@ -1586,6 +1622,14 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
                 </span>
               </div>
             )}
+            <button
+              type="button"
+              data-testid="ledger-balance-toggle"
+              onClick={() => setShowBalanceSheet(false)}
+              className="px-3 py-2 rounded-xl text-[12px] font-semibold text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center gap-1.5 transition-colors"
+            >
+              {language === 'ar' ? 'إخفاء الميزانية' : 'Hide balance sheet'} <i className="fa-solid fa-chevron-up text-[10px]"></i>
+            </button>
           </div>
         </div>
 
@@ -1859,29 +1903,30 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
           </div>
         </div>
       </div>
+      )}
 
-      {/* Summary Cards */}
+      {/* Summary Cards: white, as on Finance > Orders */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-[2rem] shadow-sm">
-          <div className="text-[10px] font-black uppercase tracking-widest text-emerald-600 mb-2 flex items-center gap-2">
-            <i className="fa-solid fa-plus-circle"></i> {t('finance.ledger.totalAdditions')}
+        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+          <div className="text-[12px] font-semibold text-slate-600 mb-2 flex items-center gap-2">
+            <i className="fa-solid fa-plus-circle text-emerald-600"></i> {t('finance.ledger.totalAdditions')}
           </div>
           <div className="text-3xl font-black text-emerald-800 tracking-tight">
             {/* REL-OBS item 3: every Ledger card shows the unit of the screen language, like the Net balance card */}
             {totals.additions.toLocaleString()} <span className="text-sm">{language === 'ar' ? 'ج.م' : 'L.E.'}</span>
           </div>
         </div>
-        <div className="bg-rose-50 border border-rose-100 p-6 rounded-[2rem] shadow-sm">
-          <div className="text-[10px] font-black uppercase tracking-widest text-rose-600 mb-2 flex items-center gap-2">
-            <i className="fa-solid fa-minus-circle"></i> {t('finance.ledger.totalCosts')}
+        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+          <div className="text-[12px] font-semibold text-slate-600 mb-2 flex items-center gap-2">
+            <i className="fa-solid fa-minus-circle text-rose-600"></i> {t('finance.ledger.totalCosts')}
           </div>
           <div className="text-3xl font-black text-rose-800 tracking-tight">
             {totals.costs.toLocaleString()} <span className="text-sm">{language === 'ar' ? 'ج.م' : 'L.E.'}</span>
           </div>
         </div>
-        <div className="bg-blue-50 border border-blue-100 p-6 rounded-[2rem] shadow-sm">
-          <div className="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-2 flex items-center gap-2">
-            <i className="fa-solid fa-scale-balanced"></i> {t('finance.ledger.netBalance')}
+        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+          <div className="text-[12px] font-semibold text-slate-600 mb-2 flex items-center gap-2">
+            <i className="fa-solid fa-scale-balanced text-blue-600"></i> {t('finance.ledger.netBalance')}
           </div>
           <div className="text-3xl font-black text-blue-800 tracking-tight">
             {(totals.additions - totals.costs).toLocaleString()} <span className="text-sm">{language === 'ar' ? 'ج.م' : 'L.E.'}</span>
@@ -1935,7 +1980,7 @@ const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ entries, orders, 
 
       <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden"><div data-testid="ledger-gl-scroll" className="overflow-x-auto">
         <table data-testid="ledger-gl-table" className="w-full min-w-[900px] text-start" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-          <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+          <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
             <tr>
               <SortTh sorter={glSort} table="gl" col="date" className="px-8 py-5">{t('finance.ledger.date')}</SortTh>
               <SortTh sorter={glSort} table="gl" col="description" className="px-8 py-5">{t('finance.ledger.description')}</SortTh>
@@ -5100,13 +5145,14 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             <div className="relative">
               <input
                 type="text" data-testid="ledger-search" placeholder={t("finance.history.searchHistory") || (language === 'ar' ? 'بحث في دفتر الأستاذ...' : "Search ledger...")}
-                className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
+                className="peer w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
                 value={search} onChange={e => setSearch(e.target.value)}
               />
               <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
-            </div>
-            <div className="text-xs text-slate-500 mt-1 px-1">
-              {language === 'ar' ? 'ابحث في الأوصاف، أسماء الحسابات، المجموعات، المبالغ، التواريخ، وتفاصيل المعاملات' : 'Search through descriptions, account names, groups, amounts, dates, and transaction details'}
+              {/* What the box searches, under it while typing (it was always shown under the box) */}
+              <div data-testid="ledger-search-hint" className="hidden peer-focus:block absolute start-0 top-full mt-1.5 z-30 w-full px-3 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-[11px] font-medium text-slate-500 leading-snug" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                {language === 'ar' ? 'ابحث في الأوصاف، أسماء الحسابات، المجموعات، المبالغ، التواريخ، وتفاصيل المعاملات' : 'Search through descriptions, account names, groups, amounts, dates, and transaction details'}
+              </div>
             </div>
           </div>
         ) : activeTab === 'blanket_history' ? (
