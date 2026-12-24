@@ -123,7 +123,7 @@ export const translations: Record<string, any> = {
         grandTotal: 'Grand Total',
       },
       entities: {
-        customerHold: 'Hold Customer', supplierBlacklist: 'Blacklist Supplier', creditHold: 'CREDIT HOLD', accountActive: 'ACCOUNT ACTIVE', releaseHold: 'Release Hold', engageCreditHold: 'Engage Credit Hold', blacklisted: 'BLACKLISTED', approvedVendor: 'APPROVED VENDOR', restoreVendor: 'Restore Vendor', blacklistVendor: 'Blacklist Vendor', clientRelations: 'Client Relations', entityType: 'Entity Type',
+        customerHold: 'Hold Customer', supplierBlacklist: 'Blacklist Supplier', creditHold: 'Credit hold', accountActive: 'Account active', releaseHold: 'Release Hold', engageCreditHold: 'Engage Credit Hold', blacklisted: 'Blacklisted', approvedVendor: 'Approved vendor', restoreVendor: 'Restore Vendor', blacklistVendor: 'Blacklist Vendor', clientRelations: 'Client Relations', entityType: 'Entity Type',
         orderHold: 'Hold Order', orderReject: 'Reject Order',
         vendorRelations: 'Vendor Relations',
       },

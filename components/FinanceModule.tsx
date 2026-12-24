@@ -5141,7 +5141,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             {renderRowsLevelSwitch()}
             <div className="relative w-full xl:w-96">
               <input
-                type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, SKU, description...") : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : "Search ID, PO, customer, project...")}
+                type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, SKU, description...") : activeTab === 'blacklist_hold' ? (language === 'ar' ? 'ابحث باسم العميل أو المورد...' : 'Search customer or vendor...') : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : "Search ID, PO, customer, project...")}
                 className="peer w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
                 value={search} onChange={e => setSearch(e.target.value)}
               />
@@ -7926,26 +7926,38 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           <tbody className="divide-y divide-slate-50">
             {activeTab === 'blacklist_hold' ? (
               <>
-                {/* v1.0001244: customers and suppliers are one sortable list (any column); unsorted it keeps customers first, then suppliers */}
-                {fs.sort('blacklist', [
-                  ...customers.filter(c => c.name.trim().toLowerCase() !== 'internal stock').map(c => ({ kind: 'customer' as const, e: c })),
-                  ...suppliers.map(sp => ({ kind: 'supplier' as const, e: sp })),
-                ], {
+                {/* v1.0001244: customers and suppliers are one sortable list (any column); unsorted it keeps customers first, then suppliers.
+                    The search box above searches the customer and vendor names here (before, it searched nothing on this tab). */}
+                {(() => {
+                  const q = search.trim().toLowerCase();
+                  const blacklistRows = [
+                    ...customers.filter(c => c.name.trim().toLowerCase() !== 'internal stock').map(c => ({ kind: 'customer' as const, e: c })),
+                    ...suppliers.map(sp => ({ kind: 'supplier' as const, e: sp })),
+                  ].filter(r => !q || String(r.e.name || '').toLowerCase().includes(q));
+                  if (blacklistRows.length === 0) return (
+                    <tr>
+                      <td colSpan={4} data-testid="blacklist-no-match" className="px-4 py-12 text-center text-[13px] font-semibold text-slate-400">
+                        {q
+                          ? (language === 'ar' ? 'لا يوجد عميل أو مورد يطابق البحث' : 'No customer or vendor matches the search')
+                          : (language === 'ar' ? 'لا يوجد عملاء أو موردون بعد' : 'No customers or vendors yet')}
+                      </td>
+                    </tr>
+                  );
+                  return fs.sort('blacklist', blacklistRows, {
                   name: (r: any) => r.e.name, entityType: (r: any) => r.kind, accountStatus: (r: any) => (r.e.isHold ? 1 : 0), creditAction: (r: any) => (r.e.isHold ? 1 : 0),
                 }).map(({ kind, e }: any) => kind === 'customer' ? ((c: any) => (
                   <tr key={`cust-${c.id}`} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-4 py-4">
                       <div className="font-black text-slate-800">{c.name}</div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">{t("finance.orders.customerAccount") || "Customer Account"}</div>
                     </td>
-                    <td className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-tighter">{t("finance.entities.clientRelations")}</td>
+                    <td className="px-4 py-4 text-[13px] font-semibold text-slate-500">{t("finance.entities.clientRelations")}</td>
                     <td className="px-4 py-4">
-                      <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase border ${c.isHold ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${c.isHold ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
                         {c.isHold ? t("finance.entities.creditHold") : t("finance.entities.accountActive")}
                       </span>
                     </td>
                     <td className="px-4 py-4 text-end">
-                      <button onClick={() => setDecisionModal({ type: 'customerHold', entityId: c.id, entityName: c.name, currentValue: c.isHold })} className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${c.isHold ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-600 text-white hover:bg-rose-700'}`}>
+                      <button onClick={() => setDecisionModal({ type: 'customerHold', entityId: c.id, entityName: c.name, currentValue: c.isHold })} className={`px-4 py-2 rounded-lg text-[12px] font-semibold transition-all ${c.isHold ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-600 text-white hover:bg-rose-700'}`}>
                         {c.isHold ? t("finance.entities.releaseHold") : t("finance.entities.engageCreditHold")}
                       </button>
                     </td>
@@ -7954,26 +7966,26 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   <tr key={`sup-${s.id}`} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-4 py-4">
                       <div className="font-black text-slate-800">{s.name}</div>
-                      <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">{language === 'ar' ? 'حساب المورد' : 'Vendor Account'}</div>
                     </td>
-                    <td className="px-4 py-4 text-xs font-bold text-slate-500 uppercase tracking-tighter">{t("finance.entities.vendorRelations")}</td>
+                    <td className="px-4 py-4 text-[13px] font-semibold text-slate-500">{t("finance.entities.vendorRelations")}</td>
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-1 items-start">
-                        <span data-testid={`sup-blacklist-badge-${s.id}`} title={s.isBlacklisted ? (s.blacklistReason || '') : ''} className={`px-2 py-0.5 rounded text-[8px] font-black uppercase border ${s.isBlacklisted ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
+                        <span data-testid={`sup-blacklist-badge-${s.id}`} title={s.isBlacklisted ? (s.blacklistReason || '') : ''} className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${s.isBlacklisted ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
                           {s.isBlacklisted ? t("finance.entities.blacklisted") : t("finance.entities.approvedVendor")}
                         </span>
                         {s.isHold && (
-                          <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase border bg-rose-50 text-rose-600 border-rose-100">{t("finance.entities.creditHold")}</span>
+                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold border bg-rose-50 text-rose-600 border-rose-100">{t("finance.entities.creditHold")}</span>
                         )}
                       </div>
                     </td>
                     <td className="px-4 py-4 text-end">
-                      <button data-testid={`sup-blacklist-btn-${s.id}`} onClick={() => setDecisionModal({ type: 'supplierBlacklist', entityId: s.id, entityName: s.name, currentValue: !!s.isBlacklisted })} className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${s.isBlacklisted ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-600 text-white hover:bg-rose-700'}`}>
+                      <button data-testid={`sup-blacklist-btn-${s.id}`} onClick={() => setDecisionModal({ type: 'supplierBlacklist', entityId: s.id, entityName: s.name, currentValue: !!s.isBlacklisted })} className={`px-4 py-2 rounded-lg text-[12px] font-semibold transition-all ${s.isBlacklisted ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-600 text-white hover:bg-rose-700'}`}>
                         {s.isBlacklisted ? t("finance.entities.restoreVendor") : t("finance.entities.blacklistVendor")}
                       </button>
                     </td>
                   </tr>
-                ))(e))}
+                ))(e));
+                })()}
               </>
             ) : (() => {
               const renderOrderRowContent = (o: CustomerOrder, orderIdx: number) => {
