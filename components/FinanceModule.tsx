@@ -5077,7 +5077,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           <LanguageToggle />
           {/* The Finance tabs are picked from the side bar (Finance Operations dropdown in App.tsx); the tab bar was removed here. */}
         </div>
-        {activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
+        {activeTab === 'supplier_reporting' || activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
           <div className="flex items-center gap-3 w-full xl:w-auto">
             {renderRowsLevelSwitch()}
             <div className="relative w-full xl:w-96">
@@ -6116,7 +6116,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             </div>
           </div>
 
-          {/* Supplier Financial KPI Summary Cards */}
+          {/* Supplier Financial KPI Summary Cards: white, as on Finance > Orders; the selected card (the active filter) keeps its colour
+              border and a still dot; the small line under the number fades in while the mouse is over the card */}
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
             {/* 1. Committed POs (Gross) - Default */}
             <div
@@ -6124,25 +6125,25 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter('gross');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'gross'
-                  ? 'bg-blue-50/90 border-2 border-blue-600 shadow-md ring-4 ring-blue-500/20 -translate-y-0.5 z-20'
-                  : 'bg-blue-50/70 border border-blue-200 shadow-xs hover:border-blue-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-blue-600 shadow-sm ring-2 ring-blue-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-blue-700 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-file-invoice text-blue-600"></i>
                   <span>{language === 'ar' ? 'إجمالي قيمة المشتريات' : 'Committed POs (Gross)'}</span>
                 </div>
                 {supplierMetricFilter === 'gross' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-blue-950 font-mono">
                 {supplierPoSummaryMetrics.totalGross.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[8px] font-bold text-blue-600 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? `صافي: ${supplierPoSummaryMetrics.totalNetValue.toLocaleString(undefined, { maximumFractionDigits: 0 })} ج.م` : `Net: ${supplierPoSummaryMetrics.totalNetValue.toLocaleString(undefined, { maximumFractionDigits: 0 })} L.E.`}
               </div>
             </div>
@@ -6153,25 +6154,25 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter(supplierMetricFilter === 'vat' ? 'gross' : 'vat');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'vat'
-                  ? 'bg-purple-50/90 border-2 border-purple-600 shadow-md ring-4 ring-purple-500/20 -translate-y-0.5 z-20'
-                  : 'bg-purple-50/70 border border-purple-200 shadow-xs hover:border-purple-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-purple-600 shadow-sm ring-2 ring-purple-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-purple-700 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-receipt text-purple-600"></i>
                   <span>{language === 'ar' ? `ضريبة المدخلات (${pctLabel(supplierPoRates, true)})` : `Input VAT (${pctLabel(supplierPoRates, false)})`}</span>
                 </div>
                 {supplierMetricFilter === 'vat' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-600 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-purple-950 font-mono">
                 {supplierPoSummaryMetrics.totalTax.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[8px] font-bold text-purple-600 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? 'ضريبة مدخلات قابلة للخصم' : 'Recoverable Tax Credit'}
               </div>
             </div>
@@ -6182,25 +6183,25 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter(supplierMetricFilter === 'delivered' ? 'gross' : 'delivered');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'delivered'
-                  ? 'bg-teal-50/90 border-2 border-teal-600 shadow-md ring-4 ring-teal-500/20 -translate-y-0.5 z-20'
-                  : 'bg-teal-50/70 border border-teal-200 shadow-xs hover:border-teal-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-teal-600 shadow-sm ring-2 ring-teal-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-teal-700 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-boxes-stacked text-teal-600"></i>
                   <span>{language === 'ar' ? 'القيمة المستلمة بالمخزن' : 'Delivered Value'}</span>
                 </div>
                 {supplierMetricFilter === 'delivered' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-teal-600 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-teal-600 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-teal-950 font-mono">
                 {supplierAnalytics.reduce((s, x) => s + x.delivered, 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[8px] font-bold text-teal-600 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? 'بضائع مستلمة فعلياً' : 'Physical Receipt at Hub'}
               </div>
             </div>
@@ -6211,29 +6212,29 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter(supplierMetricFilter === 'paid' ? 'gross' : 'paid');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'paid'
-                  ? 'bg-emerald-50/90 border-2 border-emerald-600 shadow-md ring-4 ring-emerald-500/20 -translate-y-0.5 z-20'
-                  : 'bg-emerald-50/70 border border-emerald-200 shadow-xs hover:border-emerald-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-emerald-600 shadow-sm ring-2 ring-emerald-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-emerald-700 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-money-bill-transfer text-emerald-600"></i>
                   <span>{language === 'ar' ? 'المدفوع للموردين' : 'Paid to Suppliers'}</span>
                 </div>
                 {supplierMetricFilter === 'paid' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-emerald-950 font-mono">
                 <span data-testid="sup-paid-card-total">{(supplierPoSummaryMetrics.totalPaid + supplierUnallocatedTotal).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
               </div>
-              <div className="text-[8px] font-bold text-emerald-600 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? 'إجمالي المدفوعات المسجلة (ج.م)' : 'Recorded Disbursements (L.E.)'}
               </div>
               {/* R36 batch B2 (screen check): a payment not yet allocated to a PO is paid money too (the card showed 0 against 300 unallocated) */}
-              <div data-testid="sup-paid-card-unallocated" className="text-[8px] font-bold text-emerald-700 mt-0.5">
+              <div data-testid="sup-paid-card-unallocated" className="text-[10px] font-semibold text-slate-500 mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? `منها غير مخصص لأوامر شراء: ${supplierUnallocatedTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : `of which not allocated to a PO: ${supplierUnallocatedTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
               </div>
             </div>
@@ -6244,25 +6245,25 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter(supplierMetricFilter === 'due' ? 'gross' : 'due');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'due'
-                  ? 'bg-rose-50/90 border-2 border-rose-600 shadow-md ring-4 ring-rose-500/20 -translate-y-0.5 z-20'
-                  : 'bg-rose-50/70 border border-rose-200 shadow-xs hover:border-rose-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-rose-600 shadow-sm ring-2 ring-rose-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-rose-700 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-clock-rotate-left text-rose-600"></i>
                   <span>{language === 'ar' ? 'رصيد الموردين المستحق' : 'Open AP Balance (Due)'}</span>
                 </div>
                 {supplierMetricFilter === 'due' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-rose-950 font-mono">
                 {supplierPoSummaryMetrics.totalBalanceDue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="text-[8px] font-bold text-rose-600 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {language === 'ar' ? 'ديون مستحقة السداد (ج.م)' : 'Outstanding Liabilities (L.E.)'}
               </div>
             </div>
@@ -6273,25 +6274,25 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 setSupplierPoViewMode('orders');
                 setSupplierMetricFilter(supplierMetricFilter === 'fulfillment' ? 'gross' : 'fulfillment');
               }}
-              className={`p-4 rounded-2xl transition-all cursor-pointer select-none ${
+              className={`group/card p-4 rounded-2xl transition-all cursor-pointer select-none ${
                 supplierMetricFilter === 'fulfillment'
-                  ? 'bg-slate-100 border-2 border-slate-700 shadow-md ring-4 ring-slate-500/20 -translate-y-0.5 z-20'
-                  : 'bg-slate-50 border border-slate-200 shadow-xs hover:border-slate-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100 z-10'
+                  ? 'bg-white border-2 border-slate-700 shadow-sm ring-2 ring-slate-500/25 z-20'
+                  : 'bg-white border border-slate-200 hover:border-slate-300 hover:shadow-sm z-10'
               }`}
             >
-              <div className="text-[9px] font-black uppercase tracking-wider text-slate-600 mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <i className="fa-solid fa-list-check text-slate-600"></i>
                   <span>{language === 'ar' ? 'حالة التوريد والاستلام' : 'Fulfillment Status'}</span>
                 </div>
                 {supplierMetricFilter === 'fulfillment' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-700 animate-pulse shrink-0"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-700 shrink-0"></span>
                 )}
               </div>
               <div className="text-xl font-black text-slate-900 font-mono">
                 {supplierPoSummaryMetrics.allReceivedCount} / {supplierPoSummaryMetrics.totalCount}
               </div>
-              <div className="text-[8px] font-bold text-slate-500 mt-1 uppercase">
+              <div className="text-[10px] font-semibold text-slate-500 mt-1 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                 {supplierPoSummaryMetrics.partialReceivedCount} {language === 'ar' ? 'جزئي' : 'Partial'} • {supplierPoSummaryMetrics.pendingDeliveryCount} {language === 'ar' ? 'قيد التوريد' : 'Pending'}
               </div>
             </div>
@@ -6375,7 +6376,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
               {/* Supplier POs Table */}
               <div className="overflow-x-auto rounded-3xl border border-slate-200 shadow-xs">
                 <table className="w-full text-start text-xs" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                  <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-200">
+                  <thead className="bg-slate-100 text-[12px] font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
                       <th className="w-8 px-3 py-3.5 text-center"></th>
                       <SortTh sorter={fs} table="supplierPOs" col="customerPo" className="px-5 py-3.5 text-start">{language === 'ar' ? 'أمر شراء العميل' : 'Customer PO #'}</SortTh>
@@ -6586,7 +6587,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                   {/* Components Breakdown Table */}
                                   <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
                                     <table className="w-full text-start text-xs">
-                                      <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-200">
+                                      <thead className="bg-slate-100 text-[12px] font-semibold text-slate-500 border-b border-slate-200">
                                         <tr>
                                           <SortTh sorter={fs} table={`spoComp-${po.id}`} col="description" className="px-5 py-3 text-start">{language === 'ar' ? 'وصف المكون' : 'Component Description'}</SortTh>
                                           <SortTh sorter={fs} table={`spoComp-${po.id}`} col="parentItem" className="px-5 py-3 text-start">{language === 'ar' ? 'بند طلب العميل' : 'Parent Order Item'}</SortTh>
@@ -6813,7 +6814,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
                   <div className="overflow-x-auto rounded-3xl border border-slate-200 shadow-xs">
                     <table className="w-full text-start text-xs" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                      <thead className="bg-slate-100 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                      <thead className="bg-slate-100 text-[12px] font-semibold text-slate-500">
                         <tr>
                           <SortTh sorter={fs} table="apMaster" col="supplier" className="px-6 py-3.5">{language === 'ar' ? 'اسم المورد وبيانات الاتصال' : 'Supplier Name & Contact'}</SortTh>
                           <SortTh sorter={fs} table="apMaster" col="components" className="px-4 py-3.5 text-center">{language === 'ar' ? 'المكونات' : 'Components'}</SortTh>
@@ -7121,7 +7122,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                       </h3>
                       <div className="border border-slate-200 rounded-2xl overflow-x-auto">
                         <table className="w-full text-start">
-                          <thead className="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                          <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
                             <tr>
                               <SortTh sorter={fs} table="supPayHist" col="date" className="px-6 py-4">{t("common.date") || "Date"}</SortTh>
                               <SortTh sorter={fs} table="supPayHist" col="amount" className="px-6 py-4">{t("common.amount") || "Amount"}</SortTh>
@@ -7197,7 +7198,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                       </h3>
                       <div className="border border-slate-200 rounded-2xl overflow-x-auto bg-white shadow-sm">
                         <table className="w-full text-start text-sm whitespace-nowrap">
-                          <thead className="bg-slate-50 text-[9px] font-black uppercase text-slate-400 tracking-widest border-b border-slate-100">
+                          <thead className="bg-slate-50 text-[12px] font-semibold text-slate-500 border-b border-slate-100">
                             <tr>
                               <SortTh sorter={fs} table="supLedgerComp" col="po" className="px-6 py-4">{t("finance.supplier.poNumber")}</SortTh>
                               <SortTh sorter={fs} table="supLedgerComp" col="description" className="px-6 py-4">{t("finance.billing.description") || "Description"}</SortTh>
