@@ -2405,6 +2405,27 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     return 0;
   };
 
+  // Finance > Stock Orders: the same three levels and view switch as Orders. 1 compact row (default) -> 2 the full row ->
+  // 3 the opened line items. Uses detailOrderIds / expandedOrderIds keyed by the stock order id; only the listed stock orders change.
+  const setStockRowsLevel = (level: 1 | 2 | 3) => {
+    const ids = filteredStockOrders.map(o => o.id);
+    const setAll = (value: boolean) => (prev: Record<string, boolean>) => {
+      const next = { ...prev };
+      ids.forEach(id => { next[id] = value; });
+      return next;
+    };
+    setExpandedOrderIds(setAll(level === 3));
+    setDetailOrderIds(setAll(level >= 2));
+  };
+  const stockRowsLevel = (): 0 | 1 | 2 | 3 => {
+    const ids = filteredStockOrders.map(o => o.id);
+    if (ids.length === 0) return 0;
+    if (ids.every(id => expandedOrderIds[id])) return 3;
+    if (ids.every(id => expandedOrderIds[id] || detailOrderIds[id])) return 2;
+    if (ids.every(id => !expandedOrderIds[id] && !detailOrderIds[id])) return 1;
+    return 0;
+  };
+
   // Supplier Payments state
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>(['all']);
   const [showSupplierDropdown, setShowSupplierDropdown] = useState(false);
@@ -5060,10 +5081,12 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           </div>
         ) : (
           <div className="flex items-center gap-3 w-full xl:w-auto">
-            {activeTab === 'orders' && metricFilteredOrders.length > 0 && (() => {
-              // View switch (replaces the Expand All / Collapse All button): Compact · Full rows · Expand All.
+            {((activeTab === 'orders' && metricFilteredOrders.length > 0) || (activeTab === 'stock_orders' && filteredStockOrders.length > 0)) && (() => {
+              // View switch (replaces the Expand All / Collapse All button): Compact · Full rows · Expand All, on Orders and Stock Orders.
               // "Expand All" keeps its name: scripts/fb3610/ui.py and scripts/fb4100/check.py click a button with that text.
-              const level = orderRowsLevel();
+              const isStock = activeTab === 'stock_orders';
+              const level = isStock ? stockRowsLevel() : orderRowsLevel();
+              const setLevel = isStock ? setStockRowsLevel : setOrderRowsLevel;
               const isAr = language === 'ar';
               const options: { lv: 1 | 2 | 3; icon: string; label: string; title: string }[] = [
                 { lv: 1, icon: 'fa-bars', label: isAr ? 'مختصر' : 'Compact', title: isAr ? 'عرض كل الطلبات كسطور مختصرة' : 'Show every order as a compact row' },
@@ -5077,7 +5100,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                       key={op.lv}
                       type="button"
                       data-testid={`finance-rows-level-${op.lv}`}
-                      onClick={() => setOrderRowsLevel(op.lv)}
+                      onClick={() => setLevel(op.lv)}
                       title={op.title}
                       className={`px-3 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${level === op.lv ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600'}`}
                     >
@@ -9786,7 +9809,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-slate-900 text-white p-8 rounded-[2.5rem] shadow-xl relative overflow-hidden">
             <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black uppercase tracking-widest mb-3 border border-emerald-500/30">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold mb-3 border border-emerald-500/30">
                   <i className="fa-solid fa-boxes-stacked"></i> {language === 'ar' ? 'عمليات تعزيز وتغذية المخزون الداخلي' : 'Internal Stock Replenishment Operations'}
                 </div>
                 <h3 className="text-2xl font-black tracking-tight">
@@ -9799,7 +9822,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 </p>
               </div>
               <div className="text-start md:text-end bg-white/5 backdrop-blur-sm px-6 py-4 rounded-3xl border border-white/10 shrink-0">
-                <div className="text-[10px] font-black uppercase text-emerald-400 tracking-widest flex items-center gap-1.5 md:justify-end">
+                <div className="text-[12px] font-semibold text-emerald-400 flex items-center gap-1.5 md:justify-end">
                   <i className="fa-solid fa-vault"></i> {language === 'ar' ? 'إجمالي قيمة المخزون الكلية' : 'Grand Total Inventory Value'}
                 </div>
                 <div className="text-3xl font-black text-white mt-1 font-mono">
@@ -9817,76 +9840,65 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             </div>
           </div>
 
-          {/* 3-Way Split Cards + Total Stock Orders */}
+          {/* 3-Way Split Cards + Total Stock Orders: white cards; the small line under the number fades in while the mouse is over the card */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* 1. Inside Stock */}
-            <div className="bg-white p-6 rounded-[2rem] border-2 border-emerald-100 shadow-sm flex items-center gap-4 hover:border-emerald-200 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl shrink-0">
+            <div className="group/card bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 hover:shadow-sm flex items-center gap-4 transition-all">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
                 <i className="fa-solid fa-circle-check"></i>
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-black text-emerald-700 uppercase tracking-widest flex items-center gap-1">
-                  <span>{language === 'ar' ? 'داخل المخزون (بالمستودع)' : 'Inside Inventory (Stock)'}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                </div>
+                <div className="text-[12px] font-semibold text-slate-600">{language === 'ar' ? 'داخل المخزون (بالمستودع)' : 'Inside Inventory (Stock)'}</div>
                 <div className="text-xl font-black text-slate-900 font-mono mt-0.5 truncate">
                   {language === 'ar' ? 'ج.م' : 'L.E.'} {stockStats.insideStockValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                   {stockStats.insideStockCount} {language === 'ar' ? 'مكونات مستلمة بالمستودع' : 'received components in warehouse'}
                 </div>
               </div>
             </div>
 
             {/* 2. In Transition */}
-            <div className="bg-white p-6 rounded-[2rem] border-2 border-cyan-100 shadow-sm flex items-center gap-4 hover:border-cyan-200 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center text-2xl shrink-0">
+            <div className="group/card bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 hover:shadow-sm flex items-center gap-4 transition-all">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-700 flex items-center justify-center text-xl shrink-0">
                 <i className="fa-solid fa-truck-fast"></i>
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-black text-cyan-700 uppercase tracking-widest flex items-center gap-1">
-                  <span>{language === 'ar' ? 'قيد التوريد (في الطريق)' : 'In Transition (On The Way)'}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 inline-block"></span>
-                </div>
+                <div className="text-[12px] font-semibold text-slate-600">{language === 'ar' ? 'قيد التوريد (في الطريق)' : 'In Transition (On The Way)'}</div>
                 <div className="text-xl font-black text-slate-900 font-mono mt-0.5 truncate">
                   {language === 'ar' ? 'ج.م' : 'L.E.'} {stockStats.inTransitionValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                   {stockStats.inTransitionCount} {language === 'ar' ? 'بأمر شراء صادر، بانتظار الاستلام' : 'ordered via PO, pending receipt'}
                 </div>
               </div>
             </div>
 
             {/* 3. Not Ordered Yet */}
-            <div className="bg-white p-6 rounded-[2rem] border-2 border-amber-100 shadow-sm flex items-center gap-4 hover:border-amber-200 transition-all">
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl shrink-0">
+            <div className="group/card bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 hover:shadow-sm flex items-center gap-4 transition-all">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
                 <i className="fa-solid fa-clock-rotate-left"></i>
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-black text-amber-700 uppercase tracking-widest flex items-center gap-1">
-                  <span>{language === 'ar' ? 'لم يتم طلبه بعد' : 'Not Ordered Yet'}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>
-                </div>
+                <div className="text-[12px] font-semibold text-slate-600">{language === 'ar' ? 'لم يتم طلبه بعد' : 'Not Ordered Yet'}</div>
                 <div className="text-xl font-black text-slate-900 font-mono mt-0.5 truncate">
                   {language === 'ar' ? 'ج.م' : 'L.E.'} {stockStats.notOrderedValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                   {stockStats.notOrderedCount} {language === 'ar' ? 'في مرحلة الدراسة / العروض / الترسية' : 'in study / RFP / award phase'}
                 </div>
               </div>
             </div>
 
             {/* 4. Total Stock Orders */}
-            <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl shrink-0">
+            <div className="group/card bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-300 hover:shadow-sm flex items-center gap-4 transition-all">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
                 <i className="fa-solid fa-clipboard-list"></i>
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  {language === 'ar' ? 'طلبات المخزون' : 'Stock Orders'}
-                </div>
+                <div className="text-[12px] font-semibold text-slate-600">{language === 'ar' ? 'طلبات المخزون' : 'Stock Orders'}</div>
                 <div className="text-xl font-black text-slate-900 font-mono mt-0.5">{stockStats.totalOrders}</div>
-                <div className="text-[10px] font-bold text-slate-500 mt-0.5">
+                <div className="text-[11px] font-semibold text-slate-500 mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">
                   {stockStats.activeOrdersCount} {language === 'ar' ? 'نشط' : 'Active'} · {stockStats.fulfilledOrdersCount} {language === 'ar' ? 'مكتمل' : 'Fulfilled'}
                 </div>
               </div>
@@ -9898,23 +9910,11 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
             <div className="p-6 bg-slate-900 text-white flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <i className="fa-solid fa-layer-group text-emerald-400"></i>
-                <span className="text-xs font-black uppercase tracking-widest">
+                <span className="text-[13px] font-semibold">
                   {language === 'ar' ? `أوامر تعزيز المخزون (${filteredStockOrders.length})` : `Stock Replenishment Orders (${filteredStockOrders.length})`}
                 </span>
               </div>
-              {filteredStockOrders.length > 0 && (
-                <button
-                  onClick={() => {
-                    const allExpanded = filteredStockOrders.every(o => expandedOrderIds[o.id]);
-                    filteredStockOrders.forEach(o => {
-                      setExpandedOrderIds(prev => ({ ...prev, [o.id]: !allExpanded }));
-                    });
-                  }}
-                  className="text-[10px] font-black uppercase text-slate-300 hover:text-white transition-colors"
-                >
-                  {filteredStockOrders.every(o => expandedOrderIds[o.id]) ? (language === 'ar' ? 'طي الكل' : 'Collapse All') : (language === 'ar' ? 'توسيع الكل' : 'Expand All')}
-                </button>
-              )}
+              {/* Compact / Full rows / Expand All: the view switch next to the search box (it replaced the Expand All link here) */}
             </div>
 
             {filteredStockOrders.length === 0 ? (
@@ -9922,7 +9922,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4 text-2xl">
                   <i className="fa-solid fa-box-open"></i>
                 </div>
-                <h4 className="text-sm font-black text-slate-700 uppercase tracking-wide">
+                <h4 className="text-sm font-bold text-slate-700">
                   {language === 'ar' ? 'لم يتم العثور على أوامر مخزون' : 'No Stock Orders Found'}
                 </h4>
                 <p className="text-xs text-slate-400 font-medium mt-1">
@@ -9962,15 +9962,53 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                   const isFulfilled = order.status === OrderStatus.FULFILLED;
                   const hasReceived = receivedComps > 0;
                   const hasInTransit = allComps.some(c => c.category === 'in_transition');
-
+                  // Levels, as on Finance > Orders: 1 the compact row (default) -> click -> 2 the full row -> click -> 3 the opened line items.
+                  const showFullRow = isExpanded || Boolean(detailOrderIds[order.id]);
+                  const stockStatus = STATUS_CONFIG[order.status || OrderStatus.LOGGED] || STATUS_CONFIG[OrderStatus.LOGGED];
+                  const compactRow = (
+                    <div
+                      data-testid={`finance-compact-row-${order.id}`}
+                      onClick={() => showOrderDetail(order.id)}
+                      className="px-6 py-3 flex flex-wrap lg:grid lg:grid-cols-[minmax(10rem,1.3fr)_minmax(7rem,0.8fr)_minmax(8rem,1fr)_minmax(10rem,1fr)_minmax(9rem,1fr)_auto] items-center gap-x-6 gap-y-1 cursor-pointer select-none hover:bg-blue-50/60 transition-colors"
+                      title={language === 'ar' ? 'انقر لعرض التفاصيل' : 'Click to show details'}
+                    >
+                      <span className="font-mono text-[12px] font-bold text-blue-600 truncate">{order.internalOrderNumber || order.customerReferenceNumber}</span>
+                      <span className="text-[13px] font-semibold text-slate-700">
+                        {order.orderDate ? new Date(order.orderDate).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US') : '—'}
+                      </span>
+                      <span className={`text-[13px] font-semibold ${isFulfilled ? 'text-emerald-600' : 'text-slate-700'}`}>
+                        {receivedComps} / {allComps.length} {language === 'ar' ? 'بالمخزن' : 'in stock'}
+                      </span>
+                      <span className="text-[13px] font-bold text-slate-800 whitespace-nowrap">
+                        {language === 'ar' ? 'ج.م' : 'L.E.'} {totalOrderInventoryVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border w-fit bg-${stockStatus.color}-50 text-${stockStatus.color}-600 border-${stockStatus.color}-200`}>
+                        {stockStatus.label}
+                      </span>
+                      <span className="ms-auto lg:ms-0 lg:justify-self-end text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                        {language === 'ar' ? 'التفاصيل' : 'Details'} <i className="fa-solid fa-chevron-down text-[9px]"></i>
+                      </span>
+                    </div>
+                  );
                   return (
                     <div key={order.id} className="transition-colors hover:bg-slate-50/50">
+                      {!showFullRow ? compactRow : (
+                      <>
                       {/* Order Row Header */}
                       <div
                         onClick={() => toggleOrderExpand(order.id)}
                         className="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer select-none"
                       >
                         <div className="flex items-start lg:items-center gap-4">
+                          {/* Back to the compact row (level 1) */}
+                          <button
+                            data-testid={`finance-compact-back-${order.id}`}
+                            className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs shrink-0 transition-all"
+                            onClick={(e) => { e.stopPropagation(); backToCompactRow(order.id); }}
+                            title={language === 'ar' ? 'عرض مختصر' : 'Show less'}
+                          >
+                            <i className="fa-solid fa-chevron-up"></i>
+                          </button>
                           <button
                             className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs shrink-0 transition-all"
                             onClick={(e) => { e.stopPropagation(); toggleOrderExpand(order.id); }}
@@ -10022,7 +10060,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                         <div className="flex items-center gap-6 self-end lg:self-center">
                           {/* Progress Indicator */}
                           <div className="text-right">
-                            <div className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">
+                            <div className="text-[11px] font-semibold text-slate-500 mb-1">
                               {language === 'ar' ? 'معدل الاستلام' : 'Receiving Progress'}
                             </div>
                             <div className="flex items-center gap-2">
@@ -10051,7 +10089,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
 
                           {/* Current Stock Inventory Value */}
                           <div className="text-right min-w-36">
-                            <div className="text-[9px] font-black uppercase tracking-widest text-emerald-600 mb-1">
+                            <div className="text-[11px] font-semibold text-emerald-600 mb-1">
                               {language === 'ar' ? 'قيمة المخزون' : 'Inventory Value'}
                             </div>
                             <div className="text-sm font-black text-slate-900 font-mono">
@@ -10069,7 +10107,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                             )}
                           </div>
 
-                          {/* Status Badge */}
+                          {/* Cancel Order (the status is the coloured badge next to the order number) */}
                           <div className="min-w-28 text-end flex items-center justify-end gap-2">
                             {order.status !== OrderStatus.REJECTED && (
                               <button
@@ -10088,15 +10126,6 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                 <span>{language === 'ar' ? 'إلغاء الطلب' : 'Cancel Order'}</span>
                               </button>
                             )}
-                            <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider inline-block ${
-                              order.status === OrderStatus.FULFILLED ? 'bg-emerald-600 text-white shadow-sm' :
-                              order.status === OrderStatus.WAITING_SUPPLIERS ? 'bg-amber-100 text-amber-800' :
-                              order.status === OrderStatus.TECHNICAL_REVIEW ? 'bg-indigo-100 text-indigo-800' :
-                              order.status === OrderStatus.LOGGED ? 'bg-slate-100 text-slate-700' :
-                              'bg-blue-100 text-blue-800'
-                            }`}>
-                              {order.status}
-                            </span>
                           </div>
                         </div>
                       </div>
@@ -10109,7 +10138,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                               <div key={item.id || itemIdx} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                                 <div className="flex justify-between items-center mb-3">
                                   <div>
-                                    <div className="text-xs font-black text-slate-800 uppercase flex items-center gap-2">
+                                    <div className="text-[13px] font-bold text-slate-800 flex items-center gap-2">
                                       <span className="w-5 h-5 rounded-md bg-slate-100 text-slate-600 flex items-center justify-center text-[10px]">
                                         {itemIdx + 1}
                                       </span>
@@ -10126,7 +10155,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                   <div className="ml-7 overflow-x-auto">
                                     <table className="w-full text-left text-xs">
                                       <thead>
-                                        <tr className="border-b border-slate-100 text-[9px] font-black uppercase text-slate-400">
+                                        <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500">
                                           <SortTh sorter={fs} table={`stockComp-${order.id}-${item.id || itemIdx}`} col="component" className="py-2">{language === 'ar' ? 'المكون / كود الصنف' : 'Component / SKU'}</SortTh>
                                           <SortTh sorter={fs} table={`stockComp-${order.id}-${item.id || itemIdx}`} col="category" className="py-2">{language === 'ar' ? 'تصنيف المخزون' : 'Stock Category'}</SortTh>
                                           <SortTh sorter={fs} table={`stockComp-${order.id}-${item.id || itemIdx}`} col="supplier" className="py-2">{language === 'ar' ? 'المورد' : 'Supplier'}</SortTh>
@@ -10242,6 +10271,8 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                             ))}
                           </div>
                         </div>
+                      )}
+                      </>
                       )}
                     </div>
                   );
