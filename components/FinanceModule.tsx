@@ -2228,6 +2228,17 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'orderDate', direction: 'desc' });
   // v1.0001247: the History tab's 'Sort by' selection has its own state (it shared sortConfig with the Orders tab headers)
   const [historySort, setHistorySort] = useState<{ key: string, direction: 'asc' | 'desc' }>({ key: 'timestamp', direction: 'desc' });
+  // Finance > Transaction History: every entry starts as one short line; "Details" opens its full card. historyView is what the
+  // view switch set (Compact / Expand All); historyOpenIds holds the entries opened or closed one by one since then.
+  const [historyView, setHistoryView] = useState<'compact' | 'expanded'>('compact');
+  const [historyOpenIds, setHistoryOpenIds] = useState<Record<string, boolean>>({});
+  const setHistoryEntryOpen = (id: string, open: boolean) => setHistoryOpenIds(prev => {
+    const next = { ...prev };
+    if (open === (historyView === 'expanded')) delete next[id]; else next[id] = open;
+    return next;
+  });
+  const setHistoryRowsLevel = (level: 1 | 2 | 3) => { setHistoryView(level === 1 ? 'compact' : 'expanded'); setHistoryOpenIds({}); };
+  const historyRowsLevel = (): 0 | 1 | 2 | 3 => Object.keys(historyOpenIds).length > 0 ? 0 : historyView === 'compact' ? 1 : 3;
   const [columnOrder, setColumnOrder] = useState<string[]>(['context', 'date', 'currency', 'revenue', 'markup', 'status', 'actions']);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   const [rasterizedLogo, setRasterizedLogo] = useState<string>('');
@@ -2424,6 +2435,43 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
     if (ids.every(id => expandedOrderIds[id] || detailOrderIds[id])) return 2;
     if (ids.every(id => !expandedOrderIds[id] && !detailOrderIds[id])) return 1;
     return 0;
+  };
+
+  // The view switch next to the search box: Compact · Full rows · Expand All on Orders and Stock Orders (it replaced the
+  // Expand All / Collapse All button), Compact · Expand All on Transaction History (an entry has two levels).
+  // "Expand All" keeps its name: scripts/fb3610/ui.py and scripts/fb4100/check.py click a button with that text.
+  const renderRowsLevelSwitch = () => {
+    const isAr = language === 'ar';
+    let level: 0 | 1 | 2 | 3;
+    let setLevel: (lv: 1 | 2 | 3) => void;
+    let shown: (1 | 2 | 3)[] = [1, 2, 3];
+    if (activeTab === 'orders' && metricFilteredOrders.length > 0) { level = orderRowsLevel(); setLevel = setOrderRowsLevel; }
+    else if (activeTab === 'stock_orders' && filteredStockOrders.length > 0) { level = stockRowsLevel(); setLevel = setStockRowsLevel; }
+    else if (activeTab === 'history') { level = historyRowsLevel(); setLevel = setHistoryRowsLevel; shown = [1, 3]; }
+    else return null;
+    const isHistory = activeTab === 'history';
+    const options: { lv: 1 | 2 | 3; icon: string; label: string; title: string }[] = ([
+      { lv: 1, icon: 'fa-bars', label: isAr ? 'مختصر' : 'Compact', title: isHistory ? (isAr ? 'عرض كل العمليات كسطور مختصرة' : 'Show every entry as a short line') : (isAr ? 'عرض كل الطلبات كسطور مختصرة' : 'Show every order as a compact row') },
+      { lv: 2, icon: 'fa-list', label: isAr ? 'السطور كاملة' : 'Full rows', title: isAr ? 'عرض السطر الكامل لكل الطلبات بدون التفاصيل المفتوحة' : 'Show every order as its full row, without the opened details' },
+      { lv: 3, icon: 'fa-expand', label: isAr ? 'توسيع الكل' : 'Expand All', title: isHistory ? (isAr ? 'فتح كل العمليات بكل التفاصيل' : 'Open every entry with all its details') : (isAr ? 'فتح كل الطلبات بكل التفاصيل' : 'Open every order with all its details') },
+    ] as { lv: 1 | 2 | 3; icon: string; label: string; title: string }[]).filter(op => shown.includes(op.lv));
+    return (
+      <div className="inline-flex p-1 bg-white border-2 border-slate-100 rounded-2xl shadow-sm shrink-0" role="group" data-testid="finance-rows-level">
+        {options.map(op => (
+          <button
+            key={op.lv}
+            type="button"
+            data-testid={`finance-rows-level-${op.lv}`}
+            onClick={() => setLevel(op.lv)}
+            title={op.title}
+            className={`px-3 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${level === op.lv ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600'}`}
+          >
+            <i className={`fa-solid ${op.icon} text-[11px]`}></i>
+            <span>{op.label}</span>
+          </button>
+        ))}
+      </div>
+    );
   };
 
   // Supplier Payments state
@@ -5030,13 +5078,22 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           {/* The Finance tabs are picked from the side bar (Finance Operations dropdown in App.tsx); the tab bar was removed here. */}
         </div>
         {activeTab === 'tax_clearances' || activeTab === 'initial_balances' || activeTab === 'financial_position' || activeTab === 'account_status' || activeTab === 'treasury_bank' || activeTab === 'cnp' ? null : activeTab === 'history' ? (
-          <div className="relative w-full xl:w-96">
-            <input
-              type="text" placeholder={t("finance.history.searchHistory") || (language === 'ar' ? 'بحث في سجل المعاملات...' : "Search transaction history...")}
-              className="w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
-              value={historySearch} onChange={e => setHistorySearch(e.target.value)}
-            />
-            <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
+          <div className="flex items-center gap-3 w-full xl:w-auto">
+            {renderRowsLevelSwitch()}
+            <div className="relative w-full xl:w-96">
+              <input
+                type="text" data-testid="history-search" placeholder={t("finance.history.searchHistory") || (language === 'ar' ? 'بحث في سجل المعاملات...' : "Search transaction history...")}
+                className="peer w-full px-5 py-3 pl-12 bg-white border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 font-bold transition-all shadow-sm"
+                value={historySearch} onChange={e => setHistorySearch(e.target.value)}
+              />
+              <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-slate-300"></i>
+              {/* What the box searches, under it while typing (as on Finance > Orders) */}
+              <div data-testid="history-search-hint" className="hidden peer-focus:block absolute start-0 top-full mt-1.5 z-30 w-full px-3 py-2 bg-white border border-slate-200 rounded-xl shadow-sm text-[11px] font-medium text-slate-500 leading-snug" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                {language === 'ar'
+                  ? 'يبحث في رقم الطلب، أمر شراء العميل، العميل، المورد، حالة الطلب، النوع، البيان، السبب، الحسابات، الخزينة / البنك، المبلغ، المرجع، المستخدم والتاريخ.'
+                  : 'Searches the order number, customer PO, customer, supplier, order status, type, description, reason, accounts, cash box / bank, amount, reference, user and date.'}
+              </div>
+            </div>
           </div>
         ) : activeTab === 'ledger' ? (
           <div className="w-full xl:w-96">
@@ -5081,36 +5138,7 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
           </div>
         ) : (
           <div className="flex items-center gap-3 w-full xl:w-auto">
-            {((activeTab === 'orders' && metricFilteredOrders.length > 0) || (activeTab === 'stock_orders' && filteredStockOrders.length > 0)) && (() => {
-              // View switch (replaces the Expand All / Collapse All button): Compact · Full rows · Expand All, on Orders and Stock Orders.
-              // "Expand All" keeps its name: scripts/fb3610/ui.py and scripts/fb4100/check.py click a button with that text.
-              const isStock = activeTab === 'stock_orders';
-              const level = isStock ? stockRowsLevel() : orderRowsLevel();
-              const setLevel = isStock ? setStockRowsLevel : setOrderRowsLevel;
-              const isAr = language === 'ar';
-              const options: { lv: 1 | 2 | 3; icon: string; label: string; title: string }[] = [
-                { lv: 1, icon: 'fa-bars', label: isAr ? 'مختصر' : 'Compact', title: isAr ? 'عرض كل الطلبات كسطور مختصرة' : 'Show every order as a compact row' },
-                { lv: 2, icon: 'fa-list', label: isAr ? 'السطور كاملة' : 'Full rows', title: isAr ? 'عرض السطر الكامل لكل الطلبات بدون التفاصيل المفتوحة' : 'Show every order as its full row, without the opened details' },
-                { lv: 3, icon: 'fa-expand', label: isAr ? 'توسيع الكل' : 'Expand All', title: isAr ? 'فتح كل الطلبات بكل التفاصيل' : 'Open every order with all its details' },
-              ];
-              return (
-                <div className="inline-flex p-1 bg-white border-2 border-slate-100 rounded-2xl shadow-sm shrink-0" role="group" data-testid="finance-rows-level">
-                  {options.map(op => (
-                    <button
-                      key={op.lv}
-                      type="button"
-                      data-testid={`finance-rows-level-${op.lv}`}
-                      onClick={() => setLevel(op.lv)}
-                      title={op.title}
-                      className={`px-3 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${level === op.lv ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600'}`}
-                    >
-                      <i className={`fa-solid ${op.icon} text-[11px]`}></i>
-                      <span>{op.label}</span>
-                    </button>
-                  ))}
-                </div>
-              );
-            })()}
+            {renderRowsLevelSwitch()}
             <div className="relative w-full xl:w-96">
               <input
                 type="text" data-testid="finance-search" placeholder={activeTab === 'stock_orders' ? (language === 'ar' ? 'ابحث بأمر المخزون، كود المكون، الوصف...' : "Search stock PO, SKU, description...") : (language === 'ar' ? 'ابحث بالرقم، أمر الشراء، العميل، المشروع...' : "Search ID, PO, customer, project...")}
@@ -9587,9 +9615,6 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                 <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">
                   {language === 'ar' ? 'عرض للقراءة فقط لكل العمليات المالية، كل عملية مرة واحدة: دفعات العملاء وإلغاؤها، مدفوعات ومرتجعات الموردين، القيود اليدوية، الدفعات المقدمة والمردودات والتحويلات، الأرصدة الافتتاحية وسداد الضرائب، وأحداث الفواتير' : 'Read-only list of every money event, each once: customer payments and voids, supplier payments and refunds, manual ledger entries, advances, refunds and wallet transfers, opening balances and tax settlements, plus invoice events'}
                 </div>
-                <div className="text-[8px] text-slate-400 font-bold uppercase mt-1">
-                  {language === 'ar' ? 'لا توجد أزرار تشغيلية - للعرض فقط' : 'No operational buttons - view only'}
-                </div>
               </div>
             </div>
 
@@ -9738,13 +9763,42 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                         : `${amt !== null ? amt.toLocaleString() : ''} ${cur} ${typeLabel(entry.type)}`;
                       const tone = entry.direction === 'in' ? 'bg-emerald-100 text-emerald-600' : entry.direction === 'out' ? 'bg-rose-100 text-rose-600' : entry.direction === 'move' ? 'bg-slate-100 text-slate-600' : entry.direction === 'opening' ? 'bg-blue-100 text-blue-600' : 'bg-amber-100 text-amber-600';
                       const receiptPay = isPayment && entry.reference && order && !entry.voided ? (asList<any>(order.payments).find((p: any) => isObj(p) && p.receiptNumber === entry.reference) || { amount: entry.amount, date: entry.date, receiptNumber: entry.reference, user: entry.user, memo: entry.description }) : null;
+                      const iconCls = `fa-solid ${isPayment ? 'fa-money-bill-wave' : entry.type === 'PAYMENT_VOID' ? 'fa-ban' : entry.type.startsWith('SUPPLIER') ? 'fa-truck-field' : entry.type === 'INVOICE' ? 'fa-file-invoice' : entry.type === 'OPENING' ? 'fa-flag-checkered' : entry.type.startsWith('WALLET') ? 'fa-right-left' : 'fa-book'}`;
+                      // Short line (default) or the full card: the view switch, or this entry opened / closed on its own
+                      const hid = String(entry.id);
+                      const isOpen = historyOpenIds[hid] ?? (historyView === 'expanded');
+                      const when = (() => { const dt = entry.timestamp ? new Date(entry.timestamp) : null; return dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US') : '-'; })();
+                      const amountTone = entry.direction === 'in' ? 'text-emerald-600' : entry.direction === 'out' ? 'text-rose-600' : 'text-slate-700';
                       return (
-                        <div key={`${entry.id}-${idx}`} data-testid="finance-history-entry" data-op-type={entry.type} data-op-id={entry.id} data-order-number={entry.orderNumber || ''} data-amount={entry.amount ?? ''} className="bg-slate-50 rounded-xl border border-slate-200 p-6 hover:bg-white hover:shadow-sm transition-all">
+                        <div key={`${entry.id}-${idx}`} data-testid="finance-history-entry" data-op-type={entry.type} data-op-id={entry.id} data-order-number={entry.orderNumber || ''} data-amount={entry.amount ?? ''} data-open={isOpen ? 'true' : 'false'}>
+                          {!isOpen ? (
+                            <div
+                              data-testid="history-compact"
+                              onClick={() => setHistoryEntryOpen(hid, true)}
+                              className="bg-slate-50 rounded-xl border border-slate-200 px-5 py-3 hover:bg-white hover:shadow-sm transition-all cursor-pointer select-none flex flex-wrap lg:grid lg:grid-cols-[minmax(11rem,0.9fr)_minmax(11rem,1fr)_minmax(8rem,0.8fr)_minmax(12rem,1.6fr)_auto] items-center gap-x-6 gap-y-1"
+                              title={isAr ? 'انقر لعرض التفاصيل' : 'Click to show details'}
+                            >
+                              <span className="text-[13px] font-semibold text-slate-700 whitespace-nowrap">{when}</span>
+                              <span className="flex items-center gap-2 min-w-0 text-[13px] font-semibold text-slate-800">
+                                <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] shrink-0 ${tone}`}><i className={iconCls}></i></span>
+                                <span className="truncate">{typeLabel(entry.type)}{entry.legacy ? (isAr ? ' (قديم)' : ' (old data)') : ''}</span>
+                              </span>
+                              <span className={`text-[13px] font-bold whitespace-nowrap ${amountTone}`}>{amt !== null ? `${amt.toLocaleString()} ${cur}` : '—'}</span>
+                              <span className="text-[13px] font-semibold text-slate-600 truncate min-w-0">
+                                {reviewOf(entry) && <i className="fa-solid fa-triangle-exclamation text-amber-600 me-1.5" title={reviewOf(entry)}></i>}
+                                {partyOf(entry) || '—'}
+                              </span>
+                              <span className="ms-auto lg:ms-0 lg:justify-self-end text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                                {isAr ? 'التفاصيل' : 'Details'} <i className="fa-solid fa-chevron-down text-[9px]"></i>
+                              </span>
+                            </div>
+                          ) : (
+                        <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 hover:bg-white hover:shadow-sm transition-all">
                           <div className="flex items-start justify-between gap-6">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-3 mb-3">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${tone}`}>
-                                  <i className={`fa-solid ${isPayment ? 'fa-money-bill-wave' : entry.type === 'PAYMENT_VOID' ? 'fa-ban' : entry.type.startsWith('SUPPLIER') ? 'fa-truck-field' : entry.type === 'INVOICE' ? 'fa-file-invoice' : entry.type === 'OPENING' ? 'fa-flag-checkered' : entry.type.startsWith('WALLET') ? 'fa-right-left' : 'fa-book'}`}></i>
+                                  <i className={iconCls}></i>
                                 </div>
                                 <div className="min-w-0">
                                   <div className="font-black text-slate-800 text-base uppercase tracking-tight" data-testid="history-heading">{heading}</div>
@@ -9790,8 +9844,20 @@ const FinanceModuleInner: React.FC<FinanceModuleProps> = ({ config, refreshKey, 
                                   {language === 'ar' ? 'إيصال استلام' : 'Receipt'}
                                 </button>
                               )}
+                              {/* Back to the short line */}
+                              <button
+                                type="button"
+                                data-testid="history-show-less"
+                                onClick={() => setHistoryEntryOpen(hid, false)}
+                                className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"
+                                title={isAr ? 'عرض مختصر' : 'Show less'}
+                              >
+                                <i className="fa-solid fa-chevron-up text-[11px]"></i>
+                              </button>
                             </div>
                           </div>
+                        </div>
+                          )}
                         </div>
                       );
                     })}
