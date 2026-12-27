@@ -267,8 +267,8 @@ export const translations: Record<string, any> = {
         reasonForExtension: 'Reason for PO Amendment / Extension',
       },
       revertPO: {
-        title: 'Reverting PO to Award', confirmRevert: 'Confirm Revert',
-        warningRevert: 'This component will be reverted from ORDERED/WAITING_CONTRACT_START back to AWARDED status. This allows you to modify the award or issue a new PO.',
+        title: 'Reverting PO to Award', confirmRevert: 'Confirm Revert', poNumber: 'PO Number',
+        warningRevert: 'This component will be reverted from Ordered / Waiting contract start back to Awarded. This allows you to modify the award or issue a new PO.',
         noteRevert: 'Note: This may re-enable "Issue PO" buttons on other line items if they were blocked by order-wide readiness.',
         stockReleaseNotice: 'Notice: Any items already received into inventory will lose customer reservation and be transferred to general component stock.',
         reasonForRevert: 'Reason for Reverting to Award',
@@ -277,8 +277,8 @@ export const translations: Record<string, any> = {
       },
       revertToPending: {
         title: 'Reverting Award to Pending', componentId: 'Component ID', confirmRevertPending: 'Confirm Revert to Pending',
-        warningPending: 'This component will be reverted from AWARDED back to PENDING_OFFER status. This allows you to restart the sourcing process from RFP.',
-        importantNote: 'All "Issue PO" buttons in this order will be DISABLED until ALL components are awarded again.',
+        warningPending: 'This component will be reverted from Awarded back to Pending offer. This allows you to restart the sourcing process from RFP.',
+        importantNote: 'All "Issue PO" buttons in this order will be disabled until all components are awarded again.',
       },
       revive: {
         title: 'Reviving Contract', oldEndDate: 'Old End Date',
@@ -925,7 +925,7 @@ export const translations: Record<string, any> = {
         reasonForExtension: 'سبب تمديد وتعديل أمر الشراء',
       },
       revertPO: {
-        title: 'إرجاع أمر الشراء إلى الترسية', confirmRevert: 'تأكيد الإرجاع',
+        title: 'إرجاع أمر الشراء إلى الترسية', confirmRevert: 'تأكيد الإرجاع', poNumber: 'رقم أمر الشراء',
         warningRevert: 'سيتم إرجاع هذا المكون من حالة "تم الطلب/بانتظار بدء العقد" إلى حالة "تمت الترسية". يتيح لك تعديل الترسية أو إصدار أمر شراء جديد.',
         noteRevert: 'ملاحظة: قد يعيد تمكين أزرار "إصدار أمر شراء" في بنود أخرى إذا كانت محظورة بسبب جاهزية الطلب.',
         stockReleaseNotice: 'ملاحظة: أي كميات تم استلامها بالفعل في المستودع ستفقد حجزها للعميل وسيتم تحويلها إلى رصيد مخزون المكونات العام.',
