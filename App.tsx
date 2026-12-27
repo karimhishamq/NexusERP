@@ -14,6 +14,7 @@ import { OrderDetailsModal } from './components/OrderDetailsModal';
 import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/FinanceModule';
 import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataMaintenance';
 import { InventoryTab, visibleInventoryTabs } from './components/InventoryModule';
+import { ProcurementTab, PROCUREMENT_TABS, PROCUREMENT_TAB_LABEL_KEYS } from './components/ProcurementModule';
 import { ManagementTab, ORDER_TABS, ORDER_TAB_LABELS } from './components/OrderManagement';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
@@ -320,6 +321,17 @@ const App: React.FC = () => {
   const inventoryTabLabel = (tab: InventoryTab) =>
     tab === 'opening' ? (menuLanguage === 'ar' ? 'الرصيد الافتتاحي' : 'Opening Balance')
       : (translations[menuLanguage]?.inventory?.tabs?.[tab] || translations.en?.inventory?.tabs?.[tab] || tab);
+  const [procurementTab, setProcurementTab] = useState<ProcurementTab>('purchases');
+  const [procurementTabRequest, setProcurementTabRequest] = useState<{ tab: ProcurementTab; n: number } | undefined>(undefined);
+  const openProcurementTab = (tab: ProcurementTab) => {
+    setProcurementTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('procurement');
+  };
+  // Same texts as the old Procurement tab bar (Trade/Manufacture, Outsourcing, History), in the side menu language.
+  const procurementTabLabel = (tab: ProcurementTab) => {
+    const key = PROCUREMENT_TAB_LABEL_KEYS[tab];
+    return translations[menuLanguage]?.procurement?.tabs?.[key] || translations.en?.procurement?.tabs?.[key] || tab;
+  };
   const [ordersTab, setOrdersTab] = useState<ManagementTab>('new');
   const [ordersTabRequest, setOrdersTabRequest] = useState<{ tab: ManagementTab; n: number } | undefined>(undefined);
   const [loggedBadge, setLoggedBadge] = useState<{ count: number; alert: boolean }>({ count: 0, alert: false });
@@ -330,12 +342,13 @@ const App: React.FC = () => {
   // Side bar text is shown in normal case now (no all-capitals), so a tab name stored in lower case ("modules") starts with a capital.
   const sentenceCase = (text: string) => text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
   // One entry per side bar item with a dropdown: its tabs, the open tab, the label, how to open one and optional counts.
-  // From another screen the item opens its first tab (Finance Orders / Modules / Inventory / New Orders), as before.
+  // From another screen the item opens its first tab (Finance Orders / Modules / Inventory / New Orders / Trade/Manufacture), as before.
   // badgeCalm: tabs whose count is shown in blue (informational) instead of red.
   const subMenus: Record<string, { tabs: string[]; current: string; label: (tab: string) => string; open: (tab: string) => void; badges?: Record<string, number | undefined>; badgeCalm?: Record<string, boolean> }> = {
     orders: { tabs: ORDER_TABS, current: ordersTab, label: t => ORDER_TAB_LABELS[t as ManagementTab] || t, open: t => openOrdersTab(t as ManagementTab), badges: { logged: loggedBadge.count }, badgeCalm: { logged: !loggedBadge.alert } },
     finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
     settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
+    procurement: { tabs: PROCUREMENT_TABS, current: procurementTab, label: t => procurementTabLabel(t as ProcurementTab), open: t => openProcurementTab(t as ProcurementTab) },
     inventory: { tabs: visibleInventoryTabs(config.settings), current: inventoryTab, label: t => inventoryTabLabel(t as InventoryTab), open: t => openInventoryTab(t as InventoryTab), badges: inventoryBadges },
   };
 
@@ -801,7 +814,7 @@ const App: React.FC = () => {
       case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={financeTabRequest} onTabChange={setFinanceTab} />;
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
-      case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
+      case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={procurementTabRequest} onTabChange={setProcurementTab} />;
       case 'factory': return <FactoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'inventory': return <InventoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} userRoles={effectiveRoles} requestedTab={inventoryTabRequest} onTabChange={setInventoryTab} onTabBadges={setInventoryBadges} />;
       case 'shipment': return <ShipmentModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
