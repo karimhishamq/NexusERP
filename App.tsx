@@ -15,6 +15,7 @@ import { FinanceModule, FinanceTab, visibleFinanceTabs } from './components/Fina
 import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataMaintenance';
 import { InventoryTab, visibleInventoryTabs } from './components/InventoryModule';
 import { ProcurementTab, PROCUREMENT_TABS, PROCUREMENT_TAB_LABEL_KEYS } from './components/ProcurementModule';
+import { TechReviewTab, TECH_REVIEW_TABS, TECH_REVIEW_TAB_LABELS } from './components/TechnicalReviewModule';
 import { ManagementTab, ORDER_TABS, ORDER_TAB_LABELS } from './components/OrderManagement';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
@@ -332,6 +333,13 @@ const App: React.FC = () => {
     const key = PROCUREMENT_TAB_LABEL_KEYS[tab];
     return translations[menuLanguage]?.procurement?.tabs?.[key] || translations.en?.procurement?.tabs?.[key] || tab;
   };
+  const [techReviewTab, setTechReviewTab] = useState<TechReviewTab>('review');
+  const [techReviewTabRequest, setTechReviewTabRequest] = useState<{ tab: TechReviewTab; n: number } | undefined>(undefined);
+  const [techReviewBadges, setTechReviewBadges] = useState<Partial<Record<TechReviewTab, number>>>({});
+  const openTechReviewTab = (tab: TechReviewTab) => {
+    setTechReviewTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('technicalReview');
+  };
   const [ordersTab, setOrdersTab] = useState<ManagementTab>('new');
   const [ordersTabRequest, setOrdersTabRequest] = useState<{ tab: ManagementTab; n: number } | undefined>(undefined);
   const [loggedBadge, setLoggedBadge] = useState<{ count: number; alert: boolean }>({ count: 0, alert: false });
@@ -348,6 +356,7 @@ const App: React.FC = () => {
     orders: { tabs: ORDER_TABS, current: ordersTab, label: t => ORDER_TAB_LABELS[t as ManagementTab] || t, open: t => openOrdersTab(t as ManagementTab), badges: { logged: loggedBadge.count }, badgeCalm: { logged: !loggedBadge.alert } },
     finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
     settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
+    technicalReview: { tabs: TECH_REVIEW_TABS, current: techReviewTab, label: t => TECH_REVIEW_TAB_LABELS[menuLanguage === 'ar' ? 'ar' : 'en'][t as TechReviewTab] || t, open: t => openTechReviewTab(t as TechReviewTab), badges: techReviewBadges, badgeCalm: { review: true } },
     procurement: { tabs: PROCUREMENT_TABS, current: procurementTab, label: t => procurementTabLabel(t as ProcurementTab), open: t => openProcurementTab(t as ProcurementTab) },
     inventory: { tabs: visibleInventoryTabs(config.settings), current: inventoryTab, label: t => inventoryTabLabel(t as InventoryTab), open: t => openInventoryTab(t as InventoryTab), badges: inventoryBadges },
   };
@@ -811,7 +820,7 @@ const App: React.FC = () => {
           </div>
         );
       case 'orders': return <OrderManagement config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={ordersTabRequest} onTabChange={setOrdersTab} onLoggedBadge={setLoggedBadge} />;
-      case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
+      case 'technicalReview': return <TechnicalReviewModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={techReviewTabRequest} onTabChange={setTechReviewTab} onTabBadges={setTechReviewBadges} />;
       case 'finance': return <FinanceModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={financeTabRequest} onTabChange={setFinanceTab} />;
       case 'sourcing': return <SourcingModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={procurementTabRequest} onTabChange={setProcurementTab} />;
