@@ -38,6 +38,9 @@ interface InventoryModuleProps {
   onTabBadges?: (badges: Partial<Record<InventoryTab, number>>) => void;
 }
 
+// Items that belong to no order carry the marker 'STOCK' as their order reference: shown as "Stock" (no all-capitals).
+const refLabel = (ref: unknown, isAr = false): string => { const r = String(ref || ''); return !r || r === 'STOCK' ? (isAr ? 'مخزون' : 'Stock') : r; };
+
 const ThresholdTimer: React.FC<{ order: CustomerOrder, limitHrs: number }> = ({ order, limitHrs }) => {
   const { language } = useLanguage();
   const isAr = language === 'ar';
@@ -62,7 +65,7 @@ const ThresholdTimer: React.FC<{ order: CustomerOrder, limitHrs: number }> = ({ 
   const timeStr = hrs > 0 ? `${hrs}${isAr ? 'س' : 'h'} ${mins}${isAr ? 'د' : 'm'}` : `${mins}${isAr ? 'د' : 'm'}`;
 
   return (
-    <div className={`text-[10px] font-black uppercase flex items-center gap-1.5 mt-1 ${isOver ? 'text-rose-500 animate-pulse' : 'text-slate-400'}`}>
+    <div className={`text-[12px] font-bold flex items-center gap-1.5 mt-1 ${isOver ? 'text-rose-500 animate-pulse' : 'text-slate-400'}`}>
       <i className={`fa-solid ${isOver ? 'fa-clock-rotate-left' : 'fa-hourglass'}`}></i>
       {isOver ? (isAr ? `متأخر بمقدار ${timeStr}` : `Overdue by ${timeStr}`) : (isAr ? `المتبقي: ${timeStr}` : `SLA: ${timeStr} left`)}
     </div>
@@ -643,23 +646,23 @@ const ItemStockCardModal: React.FC<{
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">
+                <span className="text-[12px] font-bold text-blue-400">
                   {t('inventory.labels.stockCardBadge')}
                 </span>
-                <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase bg-white/10 text-white border border-white/20">
+                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white/10 text-white border border-white/20">
                   {isAr ? (data.stockType === 'Component' ? 'مخزون المكونات' : 'مخزون المنتجات') : `${data.stockType} Stock`}
                 </span>
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`}>
-                  <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`}>
+                  <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                   {isAr ? cfg.arLabel : cfg.label}
                 </span>
                 {data.isPoLinked ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                    <i className="fa-solid fa-link text-[7px]"></i> {t('inventory.labels.poLinked')}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                    <i className="fa-solid fa-link text-[10px]"></i> {t('inventory.labels.poLinked')}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                    <i className="fa-solid fa-boxes-stacked text-[7px]"></i> {t('inventory.labels.stocked')}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    <i className="fa-solid fa-boxes-stacked text-[10px]"></i> {t('inventory.labels.stocked')}
                   </span>
                 )}
               </div>
@@ -686,29 +689,29 @@ const ItemStockCardModal: React.FC<{
           {/* 4 Key Balance Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <div className="text-[9px] font-black uppercase text-slate-400">{t('inventory.stockCard.currentStock')}</div>
+              <div className="text-[11px] font-bold text-slate-400">{t('inventory.stockCard.currentStock')}</div>
               <div className="text-xl font-black text-slate-900 mt-0.5">
                 {data.quantityInStock.toLocaleString()} <span className="text-xs text-slate-400 font-bold">{data.unit}</span>
               </div>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <div className="text-[9px] font-black uppercase text-amber-500">{t('inventory.stockCard.reservedQty')}</div>
+              <div className="text-[11px] font-bold text-amber-500">{t('inventory.stockCard.reservedQty')}</div>
               <div className="text-xl font-black text-amber-600 mt-0.5">
                 {data.quantityReserved.toLocaleString()} <span className="text-xs text-slate-400 font-bold">{data.unit}</span>
               </div>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <div className="text-[9px] font-black uppercase text-blue-500">{t('inventory.stockCard.availableQty')}</div>
+              <div className="text-[11px] font-bold text-blue-500">{t('inventory.stockCard.availableQty')}</div>
               <div className="text-xl font-black text-blue-600 mt-0.5">
                 {data.quantityAvailable.toLocaleString()} <span className="text-xs text-slate-400 font-bold">{data.unit}</span>
               </div>
             </div>
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-              <div className="text-[9px] font-black uppercase text-emerald-600">{t('inventory.labels.totalValue')}</div>
+              <div className="text-[11px] font-bold text-emerald-600">{t('inventory.labels.totalValue')}</div>
               <div className="text-lg font-black text-emerald-700 font-mono mt-0.5">
                 {data.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'}
               </div>
-              <div className="text-[8px] font-bold text-slate-400">
+              <div className="text-[11px] font-bold text-slate-400">
                 @ {data.unitValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'} / {data.unit}
               </div>
             </div>
@@ -716,44 +719,44 @@ const ItemStockCardModal: React.FC<{
 
           {/* Primary Info & Dates Summary Card */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-            <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+            <div className="text-[12px] font-bold text-slate-400 mb-3 flex items-center gap-1.5">
               <i className="fa-solid fa-circle-info text-blue-500"></i>
               {t('inventory.stockCard.itemSpecifications')}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.partSkuNumber')}</div>
+                <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.partSkuNumber')}</div>
                 <div className="text-xs font-black font-mono text-blue-600 mt-0.5">{data.partNumber}</div>
               </div>
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.description')}</div>
+                <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.description')}</div>
                 <div className="text-xs font-bold text-slate-800 mt-0.5">{plainText(data.description)}</div>
               </div>
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.linkedCustomer')}</div>
+                <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.linkedCustomer')}</div>
                 <div className="text-xs font-black text-slate-800 mt-0.5 flex items-center gap-1.5">
                   <i className="fa-solid fa-building text-slate-400 text-[10px]"></i>
                   {data.customerName || t('inventory.labels.internalStock')}
                 </div>
               </div>
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{isAr ? 'رقم أمر الشراء المرتبط' : 'Linked PO Number'}</div>
+                <div className="text-[11px] font-bold text-slate-400">{isAr ? 'رقم أمر الشراء المرتبط' : 'Linked PO Number'}</div>
                 <div className="text-xs font-black font-mono text-slate-800 mt-0.5">
                   {data.poNumber ? `#${data.poNumber}` : 'N/A'}
                 </div>
               </div>
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.orderRef')}</div>
-                <div className="text-xs font-bold text-slate-700 mt-0.5">{data.orderRef}</div>
+                <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.orderRef')}</div>
+                <div className="text-xs font-bold text-slate-700 mt-0.5">{refLabel(data.orderRef, isAr)}</div>
               </div>
               <div>
-                <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.category')}</div>
+                <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.category')}</div>
                 <div className="text-xs font-bold text-slate-700 mt-0.5">{data.category || t('inventory.labels.mechanical')}</div>
               </div>
 
               {/* Specific Date Highlights requested by user */}
               <div className="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100">
-                <div className="text-[8px] font-black uppercase text-indigo-700 flex items-center gap-1">
+                <div className="text-[11px] font-bold text-indigo-700 flex items-center gap-1">
                   <i className="fa-solid fa-calendar-plus text-[9px]"></i>
                   {t('inventory.stockCard.whenOrdered')}
                 </div>
@@ -761,14 +764,14 @@ const ItemStockCardModal: React.FC<{
                   {formatDate(data.orderedDate)}
                 </div>
                 {data.orderedQty !== undefined && (
-                  <div className="text-[9px] font-bold text-indigo-600 mt-0.5">
+                  <div className="text-[11px] font-bold text-indigo-600 mt-0.5">
                     {t('inventory.stockCard.orderedQty')}: {data.orderedQty.toLocaleString()} {data.unit}
                   </div>
                 )}
               </div>
 
               <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100">
-                <div className="text-[8px] font-black uppercase text-emerald-700 flex items-center gap-1">
+                <div className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                   <i className="fa-solid fa-truck-ramp-box text-[9px]"></i>
                   {t('inventory.stockCard.whenReceived')}
                 </div>
@@ -776,14 +779,14 @@ const ItemStockCardModal: React.FC<{
                   {formatDate(data.receivedDate)}
                 </div>
                 {data.receivedQty !== undefined && (
-                  <div className="text-[9px] font-bold text-emerald-600 mt-0.5">
+                  <div className="text-[11px] font-bold text-emerald-600 mt-0.5">
                     {t('inventory.stockCard.receivedQty')}: {data.receivedQty.toLocaleString()} {data.unit}
                   </div>
                 )}
               </div>
 
               <div className="p-3 bg-slate-100 rounded-xl border border-slate-200">
-                <div className="text-[8px] font-black uppercase text-slate-600 flex items-center gap-1">
+                <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
                   <i className="fa-solid fa-scale-balanced text-[9px]"></i>
                   {t('inventory.stockCard.stockClassification')}
                 </div>
@@ -798,15 +801,15 @@ const ItemStockCardModal: React.FC<{
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                   <i className="fa-solid fa-timeline text-blue-600"></i>
                   {t('inventory.stockCard.movementsTitle')}
                 </h3>
-                <p className="text-[9px] font-bold text-slate-400 mt-0.5">
+                <p className="text-[11px] font-bold text-slate-400 mt-0.5">
                   {t('inventory.stockCard.movementsSubtitle')}
                 </p>
               </div>
-              <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black">
+              <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-[11px] font-black">
                 {isAr ? `${data.movements.length} إجراءات مسجلة` : `${data.movements.length} Action${data.movements.length === 1 ? '' : 's'} Recorded`}
               </span>
             </div>
@@ -828,14 +831,14 @@ const ItemStockCardModal: React.FC<{
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${m.badgeClass}`}>
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${m.badgeClass}`}>
                             {getMovementLabel(m)}
                           </span>
-                          <span className="text-[10px] font-mono font-bold text-slate-500">
+                          <span className="text-[11px] font-mono font-bold text-slate-500">
                             {formatDate(m.date)}
                           </span>
                           {plainText(m.user) && (
-                            <span className="text-[9px] font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
+                            <span className="text-[11px] font-bold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">
                               {t('inventory.stockCard.byUser')}: {getMovementUser(plainText(m.user))}
                             </span>
                           )}
@@ -843,9 +846,9 @@ const ItemStockCardModal: React.FC<{
                         <div className="text-xs font-bold text-slate-700">
                           {m.notes || getMovementLabel(m)}
                         </div>
-                        <div className="flex items-center gap-3 text-[9px] font-bold text-slate-400 mt-1 flex-wrap">
+                        <div className="flex items-center gap-3 text-[11px] font-bold text-slate-400 mt-1 flex-wrap">
                           {plainText(m.poNumber) && <span>{t('inventory.labels.po')}: #{plainText(m.poNumber)}</span>}
-                          {plainText(m.orderRef) && <span>{t('inventory.labels.order')}: {plainText(m.orderRef)}</span>}
+                          {plainText(m.orderRef) && <span>{t('inventory.labels.order')}: {refLabel(plainText(m.orderRef), isAr)}</span>}
                           {plainText(m.customerName) && <span>{isAr ? 'الطرف:' : 'Party:'} {plainText(m.customerName)}</span>}
                           {plainText(m.supplierName) && <span>{t('inventory.labels.vendor')}: {plainText(m.supplierName)}</span>}
                         </div>
@@ -853,7 +856,7 @@ const ItemStockCardModal: React.FC<{
                     </div>
 
                     <div className="text-right shrink-0 bg-white px-4 py-2 rounded-xl border border-slate-200 self-end md:self-center">
-                      <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.stockCard.qtyProcessed')}</div>
+                      <div className="text-[11px] font-bold text-slate-400">{t('inventory.stockCard.qtyProcessed')}</div>
                       <div className={`text-base font-black font-mono ${
                         m.action === 'RECEIVED' ? 'text-emerald-600' :
                         m.action === 'ORDERED' ? 'text-indigo-600' :
@@ -873,12 +876,12 @@ const ItemStockCardModal: React.FC<{
 
         {/* Modal Footer */}
         <div className="p-4 bg-slate-100 border-t border-slate-200 flex items-center justify-between">
-          <div className="text-[10px] font-bold text-slate-500">
+          <div className="text-[11px] font-bold text-slate-500">
             {t('inventory.stockCard.footer')}
           </div>
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+            className="px-6 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all"
           >
             {t('inventory.actions.close')}
           </button>
@@ -903,7 +906,7 @@ const ReceptionCountdown: React.FC<{ targetDate?: string }> = ({ targetDate }) =
   const timeStr = hrs > 0 ? `${hrs}${isAr ? 'س' : 'h'} ${mins}${isAr ? 'د' : 'm'}` : `${mins}${isAr ? 'د' : 'm'}`;
 
   return (
-    <div className={`text-[10px] font-black uppercase flex items-center gap-1.5 mt-1 ${isOver ? 'text-rose-500 animate-pulse' : 'text-slate-400'}`}>
+    <div className={`text-[12px] font-bold flex items-center gap-1.5 mt-1 ${isOver ? 'text-rose-500 animate-pulse' : 'text-slate-400'}`}>
       <i className={`fa-solid ${isOver ? 'fa-clock-rotate-left' : 'fa-hourglass'}`}></i>
       {isOver ? (isAr ? `متأخر بمقدار ${timeStr}` : `Overdue by ${timeStr}`) : (isAr ? `المتبقي: ${timeStr}` : `SLA: ${timeStr} left`)}
     </div>
@@ -1603,24 +1606,24 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               <div className="flex gap-1 p-1 bg-slate-100 rounded-xl">
                 <button
                   onClick={() => { setInventorySubTab('component-stock'); setStockMetricFilter('total'); }}
-                  className={`px-5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${inventorySubTab === 'component-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`px-5 py-2 rounded-lg text-[12px] font-bold transition-all ${inventorySubTab === 'component-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                   <i className={`fa-solid fa-boxes-stacked ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>{t('inventory.subTabs.componentStock')}
-                  {componentStockItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-blue-500 text-white rounded-full text-[8px]`}>{componentStockItems.length}</span>}
+                  {componentStockItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-blue-500 text-white rounded-full text-[11px]`}>{componentStockItems.length}</span>}
                 </button>
                 <button
                   onClick={() => { setInventorySubTab('product-stock'); setStockMetricFilter('total'); }}
-                  className={`px-5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${inventorySubTab === 'product-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`px-5 py-2 rounded-lg text-[12px] font-bold transition-all ${inventorySubTab === 'product-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                   <i className={`fa-solid fa-warehouse ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>{t('inventory.subTabs.productStock')}
-                  {hubStorageItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-emerald-500 text-white rounded-full text-[8px]`}>{hubStorageItems.length}</span>}
+                  {hubStorageItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-emerald-500 text-white rounded-full text-[11px]`}>{hubStorageItems.length}</span>}
                 </button>
                 <button
                   onClick={() => { setInventorySubTab('total-stock'); setStockMetricFilter('total'); }}
-                  className={`px-5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${inventorySubTab === 'total-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`px-5 py-2 rounded-lg text-[12px] font-bold transition-all ${inventorySubTab === 'total-stock' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                   <i className={`fa-solid fa-layer-group ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>{t('inventory.subTabs.totalStock')}
-                  {totalStockItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-slate-700 text-white rounded-full text-[8px]`}>{totalStockItems.length}</span>}
+                  {totalStockItems.length > 0 && <span className={`${isAr ? 'mr-1.5' : 'ml-1.5'} px-1.5 py-0.5 bg-slate-700 text-white rounded-full text-[11px]`}>{totalStockItems.length}</span>}
                 </button>
               </div>
             </div>
@@ -1655,7 +1658,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
                 <button
                   onClick={() => setViewMode('cards')}
-                  className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${viewMode === 'cards' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`px-3 py-2 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 ${viewMode === 'cards' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
                   title={t('inventory.viewMode.cardViewTitle')}
                 >
                   <i className="fa-solid fa-grip"></i>
@@ -1663,7 +1666,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${viewMode === 'table' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`px-3 py-2 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 ${viewMode === 'table' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-400 hover:text-slate-600'}`}
                   title={t('inventory.viewMode.tableViewTitle')}
                 >
                   <i className="fa-solid fa-table-list"></i>
@@ -1672,7 +1675,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               </div>
 
               {inventorySubTab === 'component-stock' && (
-                <button onClick={() => setIsAdding(!isAdding)} className="px-6 py-2.5 bg-slate-900 text-white rounded-xl font-black text-[10px] uppercase shadow-lg hover:bg-black transition-all shrink-0">
+                <button onClick={() => setIsAdding(!isAdding)} className="px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-[12px] shadow-lg hover:bg-black transition-all shrink-0">
                   <i className={`fa-solid fa-plus ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>{t('inventory.actions.addItem')}
                 </button>
               )}
@@ -1688,7 +1691,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               onClick={() => setStockMetricFilter('total')}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStockMetricFilter('total'); } }}
               title={stockMetricFilter === 'total' ? (isAr ? 'القائمة المعروضة حالياً: كافة البنود' : 'Currently displaying: All items') : (isAr ? 'انقر لعرض كافة البنود (القيمة الإجمالية)' : 'Click to display all items (Total Value)')}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
+              className={`group/card p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
                 stockMetricFilter === 'total'
                   ? 'bg-blue-50/70 border-2 border-blue-600 shadow-md ring-4 ring-blue-500/20 -translate-y-0.5'
                   : 'bg-white border border-slate-200 shadow-xs hover:border-blue-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100'
@@ -1702,20 +1705,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <i className="fa-solid fa-vault"></i>
                   </div>
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-wider text-slate-500">{t('inventory.metrics.totalValue')}</div>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-black text-slate-400 uppercase tracking-widest">
+                    <div className="text-[11px] font-bold text-slate-500">{t('inventory.metrics.totalValue')}</div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400">
                       {t('inventory.metrics.itemsCount', { count: activeMetrics.totalCount })}
                     </span>
                   </div>
                 </div>
                 {stockMetricFilter === 'total' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-blue-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
-                    <i className="fa-solid fa-circle-check text-[7px]"></i>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
+                    <i className="fa-solid fa-circle-check text-[10px]"></i>
                     <span>{t('inventory.metrics.activePill')}</span>
                   </span>
                 ) : (
-                  <span className="text-[8px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
-                    <i className="fa-solid fa-arrow-pointer text-[7px]"></i>
+                  <span className="text-[11px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
+                    <i className="fa-solid fa-arrow-pointer text-[10px]"></i>
                     <span className="hidden sm:inline">{isAr ? 'عرض' : 'Filter'}</span>
                   </span>
                 )}
@@ -1725,7 +1728,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <div className={`text-base font-black font-mono truncate ${stockMetricFilter === 'total' ? 'text-blue-950' : 'text-slate-900'}`}>
                   {isAr ? '' : 'L.E. '}{activeMetrics.totalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{isAr ? ' ج.م.' : ''}
                 </div>
-                <div className="text-[8px] font-bold text-slate-400 truncate mt-0.5">{t('inventory.metrics.totalValueHint')}</div>
+                <div className="text-[11px] font-bold text-slate-400 truncate mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">{t('inventory.metrics.totalValueHint')}</div>
               </div>
             </div>
 
@@ -1736,7 +1739,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               onClick={() => setStockMetricFilter('linked')}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStockMetricFilter('linked'); } }}
               title={stockMetricFilter === 'linked' ? (isAr ? 'القائمة المعروضة حالياً: البنود المرتبطة' : 'Currently displaying: PO Linked items') : (isAr ? 'انقر لعرض البنود المرتبطة بأمر شراء' : 'Click to display PO Linked items')}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
+              className={`group/card p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
                 stockMetricFilter === 'linked'
                   ? 'bg-indigo-50/70 border-2 border-indigo-600 shadow-md ring-4 ring-indigo-500/20 -translate-y-0.5'
                   : 'bg-white border border-slate-200 shadow-xs hover:border-indigo-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100'
@@ -1750,20 +1753,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <i className="fa-solid fa-link"></i>
                   </div>
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-wider text-indigo-700">{t('inventory.metrics.poLinkedValue')}</div>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-black text-indigo-400 uppercase tracking-widest">
+                    <div className="text-[11px] font-bold text-indigo-700">{t('inventory.metrics.poLinkedValue')}</div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-400">
                       {t('inventory.metrics.itemsCount', { count: activeMetrics.poLinkedCount })}
                     </span>
                   </div>
                 </div>
                 {stockMetricFilter === 'linked' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-indigo-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
-                    <i className="fa-solid fa-circle-check text-[7px]"></i>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
+                    <i className="fa-solid fa-circle-check text-[10px]"></i>
                     <span>{t('inventory.metrics.activePill')}</span>
                   </span>
                 ) : (
-                  <span className="text-[8px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
-                    <i className="fa-solid fa-arrow-pointer text-[7px]"></i>
+                  <span className="text-[11px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
+                    <i className="fa-solid fa-arrow-pointer text-[10px]"></i>
                     <span className="hidden sm:inline">{isAr ? 'عرض' : 'Filter'}</span>
                   </span>
                 )}
@@ -1773,7 +1776,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <div className={`text-base font-black font-mono truncate ${stockMetricFilter === 'linked' ? 'text-indigo-950' : 'text-indigo-900'}`}>
                   {isAr ? '' : 'L.E. '}{activeMetrics.poLinkedVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{isAr ? ' ج.م.' : ''}
                 </div>
-                <div className="text-[8px] font-bold text-indigo-400 truncate mt-0.5">{t('inventory.metrics.poLinkedValueHint')}</div>
+                <div className="text-[11px] font-bold text-indigo-400 truncate mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">{t('inventory.metrics.poLinkedValueHint')}</div>
               </div>
             </div>
 
@@ -1784,7 +1787,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               onClick={() => setStockMetricFilter('reserved')}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStockMetricFilter('reserved'); } }}
               title={stockMetricFilter === 'reserved' ? (isAr ? 'القائمة المعروضة حالياً: البنود المحجوزة' : 'Currently displaying: Reserved items') : (isAr ? 'انقر لعرض البنود المحجوزة' : 'Click to display Reserved items')}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
+              className={`group/card p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
                 stockMetricFilter === 'reserved'
                   ? 'bg-amber-50/70 border-2 border-amber-500 shadow-md ring-4 ring-amber-500/20 -translate-y-0.5'
                   : 'bg-white border border-slate-200 shadow-xs hover:border-amber-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100'
@@ -1798,20 +1801,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <i className="fa-solid fa-lock"></i>
                   </div>
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-wider text-amber-700">{t('inventory.metrics.reservedValue')}</div>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-black text-amber-500 uppercase tracking-widest">
+                    <div className="text-[11px] font-bold text-amber-700">{t('inventory.metrics.reservedValue')}</div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-500">
                       {t('inventory.metrics.itemsCount', { count: activeMetrics.reservedCount })}
                     </span>
                   </div>
                 </div>
                 {stockMetricFilter === 'reserved' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-amber-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
-                    <i className="fa-solid fa-circle-check text-[7px]"></i>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
+                    <i className="fa-solid fa-circle-check text-[10px]"></i>
                     <span>{t('inventory.metrics.activePill')}</span>
                   </span>
                 ) : (
-                  <span className="text-[8px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
-                    <i className="fa-solid fa-arrow-pointer text-[7px]"></i>
+                  <span className="text-[11px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
+                    <i className="fa-solid fa-arrow-pointer text-[10px]"></i>
                     <span className="hidden sm:inline">{isAr ? 'عرض' : 'Filter'}</span>
                   </span>
                 )}
@@ -1821,7 +1824,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <div className={`text-base font-black font-mono truncate ${stockMetricFilter === 'reserved' ? 'text-amber-950' : 'text-amber-900'}`}>
                   {isAr ? '' : 'L.E. '}{activeMetrics.reservedVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{isAr ? ' ج.م.' : ''}
                 </div>
-                <div className="text-[8px] font-bold text-amber-400 truncate mt-0.5">{t('inventory.metrics.reservedValueHint')}</div>
+                <div className="text-[11px] font-bold text-amber-400 truncate mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">{t('inventory.metrics.reservedValueHint')}</div>
               </div>
             </div>
 
@@ -1832,7 +1835,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               onClick={() => setStockMetricFilter('stocked')}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStockMetricFilter('stocked'); } }}
               title={stockMetricFilter === 'stocked' ? (isAr ? 'القائمة المعروضة حالياً: بنود المخزون العام' : 'Currently displaying: Stocked items') : (isAr ? 'انقر لعرض بنود المخزون العام' : 'Click to display Stocked items')}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
+              className={`group/card p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
                 stockMetricFilter === 'stocked'
                   ? 'bg-emerald-50/70 border-2 border-emerald-600 shadow-md ring-4 ring-emerald-500/20 -translate-y-0.5'
                   : 'bg-white border border-slate-200 shadow-xs hover:border-emerald-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100'
@@ -1846,20 +1849,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <i className="fa-solid fa-boxes-stacked"></i>
                   </div>
                   <div>
-                    <div className="text-[9px] font-black uppercase tracking-wider text-emerald-700">{t('inventory.metrics.stockedValue')}</div>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-black text-emerald-500 uppercase tracking-widest">
+                    <div className="text-[11px] font-bold text-emerald-700">{t('inventory.metrics.stockedValue')}</div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-500">
                       {t('inventory.metrics.itemsCount', { count: activeMetrics.stockedCount })}
                     </span>
                   </div>
                 </div>
                 {stockMetricFilter === 'stocked' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-emerald-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
-                    <i className="fa-solid fa-circle-check text-[7px]"></i>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
+                    <i className="fa-solid fa-circle-check text-[10px]"></i>
                     <span>{t('inventory.metrics.activePill')}</span>
                   </span>
                 ) : (
-                  <span className="text-[8px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
-                    <i className="fa-solid fa-arrow-pointer text-[7px]"></i>
+                  <span className="text-[11px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
+                    <i className="fa-solid fa-arrow-pointer text-[10px]"></i>
                     <span className="hidden sm:inline">{isAr ? 'عرض' : 'Filter'}</span>
                   </span>
                 )}
@@ -1869,7 +1872,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <div className={`text-base font-black font-mono truncate ${stockMetricFilter === 'stocked' ? 'text-emerald-950' : 'text-emerald-900'}`}>
                   {isAr ? '' : 'L.E. '}{activeMetrics.stockedVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{isAr ? ' ج.م.' : ''}
                 </div>
-                <div className="text-[8px] font-bold text-emerald-400 truncate mt-0.5">{t('inventory.metrics.stockedValueHint')}</div>
+                <div className="text-[11px] font-bold text-emerald-400 truncate mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">{t('inventory.metrics.stockedValueHint')}</div>
               </div>
             </div>
 
@@ -1881,7 +1884,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               onClick={() => setStockMetricFilter('free')}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setStockMetricFilter('free'); } }}
               title={stockMetricFilter === 'free' ? (isAr ? 'القائمة المعروضة حالياً: المخزون الحر بالمستودع' : 'Currently displaying: Free Warehouse Stock') : (isAr ? 'انقر لعرض المخزون الحر بالمستودع' : 'Click to display Free Warehouse Stock')}
-              className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
+              className={`group/card p-4 rounded-2xl cursor-pointer transition-all duration-200 select-none relative overflow-hidden flex flex-col justify-between gap-3 ${
                 stockMetricFilter === 'free'
                   ? 'bg-teal-50/70 border-2 border-teal-600 shadow-md ring-4 ring-teal-500/20 -translate-y-0.5'
                   : 'bg-white border border-slate-200 shadow-xs hover:border-teal-400 hover:shadow-sm hover:-translate-y-0.5 opacity-85 hover:opacity-100'
@@ -1895,20 +1898,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <i className="fa-solid fa-warehouse"></i>
                   </div>
                   <div>
-                    <div data-testid="free-stock-card-title" className="text-[9px] font-black uppercase tracking-wider text-teal-700">{t('inventory.metrics.freeStock')}</div>
-                    <span className="inline-flex items-center gap-1 text-[8px] font-black text-teal-500 uppercase tracking-widest">
+                    <div data-testid="free-stock-card-title" className="text-[11px] font-bold text-teal-700">{t('inventory.metrics.freeStock')}</div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-500">
                       {t('inventory.metrics.itemsCount', { count: String(activeMetrics.freeCount) })}
                     </span>
                   </div>
                 </div>
                 {stockMetricFilter === 'free' ? (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider bg-teal-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
-                    <i className="fa-solid fa-circle-check text-[7px]"></i>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-600 text-white flex items-center gap-1 shadow-2xs shrink-0">
+                    <i className="fa-solid fa-circle-check text-[10px]"></i>
                     <span>{t('inventory.metrics.activePill')}</span>
                   </span>
                 ) : (
-                  <span className="text-[8px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
-                    <i className="fa-solid fa-arrow-pointer text-[7px]"></i>
+                  <span className="text-[11px] font-bold text-slate-400 opacity-60 flex items-center gap-1 shrink-0">
+                    <i className="fa-solid fa-arrow-pointer text-[10px]"></i>
                     <span className="hidden sm:inline">{isAr ? 'عرض' : 'Filter'}</span>
                   </span>
                 )}
@@ -1918,7 +1921,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <div data-testid="free-stock-value" className={`text-base font-black font-mono truncate ${stockMetricFilter === 'free' ? 'text-teal-950' : 'text-teal-900'}`}>
                   {isAr ? '' : 'L.E. '}{activeMetrics.freeVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{isAr ? ' ج.م.' : ''}
                 </div>
-                <div className="text-[8px] font-bold text-teal-400 truncate mt-0.5">{t('inventory.metrics.freeStockHint')}</div>
+                <div className="text-[11px] font-bold text-teal-400 truncate mt-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity duration-150">{t('inventory.metrics.freeStockHint')}</div>
               </div>
             </div>
           </div>
@@ -1926,11 +1929,11 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           {/* Active Filter Indicator & Context Strip */}
           <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2 text-xs">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                <i className="fa-solid fa-filter text-[8px]"></i>
+              <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
+                <i className="fa-solid fa-filter text-[10px]"></i>
                 {t('inventory.metrics.showingList')}
               </span>
-              <span className={`px-2.5 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
+              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 ${
                 stockMetricFilter === 'total' ? 'bg-blue-100 text-blue-800 border border-blue-200' :
                 stockMetricFilter === 'linked' ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' :
                 stockMetricFilter === 'reserved' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
@@ -1943,14 +1946,14 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   stockMetricFilter === 'reserved' ? 'fa-lock' :
                   stockMetricFilter === 'free' ? 'fa-warehouse' :
                   'fa-boxes-stacked'
-                } text-[8px]`}></i>
+                } text-[11px]`}></i>
                 {stockMetricFilter === 'total' && t('inventory.metrics.allStockItems')}
                 {stockMetricFilter === 'linked' && t('inventory.metrics.poLinkedItems')}
                 {stockMetricFilter === 'reserved' && t('inventory.metrics.reservedItems')}
                 {stockMetricFilter === 'stocked' && t('inventory.metrics.stockedItems')}
                 {stockMetricFilter === 'free' && t('inventory.metrics.freeStockItems')}
               </span>
-              <span className="text-[9px] font-bold text-slate-400">
+              <span className="text-[11px] font-bold text-slate-400">
                 ({t('inventory.metrics.itemsShown', {
                   count: inventorySubTab === 'component-stock' ? filteredComponentItems.length :
                          inventorySubTab === 'product-stock' ? filteredProductItems.length :
@@ -1962,9 +1965,9 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             {stockMetricFilter !== 'total' && (
               <button
                 onClick={() => setStockMetricFilter('total')}
-                className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-blue-600 hover:text-blue-800 hover:bg-blue-100/60 rounded-lg transition-all flex items-center gap-1 border border-blue-200 bg-blue-50"
+                className="px-2.5 py-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:bg-blue-100/60 rounded-lg transition-all flex items-center gap-1 border border-blue-200 bg-blue-50"
               >
-                <i className="fa-solid fa-rotate-left text-[8px]"></i>
+                <i className="fa-solid fa-rotate-left text-[10px]"></i>
                 <span>{t('inventory.metrics.resetToTotal')}</span>
               </button>
             )}
@@ -1975,7 +1978,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             viewMode === 'cards' ? (
               <div className="p-6">
                 {filteredComponentItems.length === 0 ? (
-                  <div className="p-16 text-center text-slate-400 italic text-xs font-black uppercase tracking-widest bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
+                  <div className="p-16 text-center text-slate-400 italic text-xs font-bold bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
                     <i className="fa-solid fa-boxes-stacked text-3xl mb-1 opacity-30 block"></i>
                     <span>
                       {stockMetricFilter === 'linked'
@@ -1989,7 +1992,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     {stockMetricFilter !== 'total' && (
                       <button
                         onClick={() => setStockMetricFilter('total')}
-                        className="not-italic px-4 py-2 bg-blue-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-blue-700 transition-all shadow-sm"
+                        className="not-italic px-4 py-2 bg-blue-600 text-white rounded-xl text-[12px] font-bold hover:bg-blue-700 transition-all shadow-sm"
                       >
                         <i className={`fa-solid fa-vault ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>
                         {t('inventory.metrics.resetToTotal')}
@@ -2023,20 +2026,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               <span className="font-mono text-xs font-black text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200 shadow-2xs">
                                 {r.sku}
                               </span>
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`} title={cfg.tooltip}>
-                                <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`} title={cfg.tooltip}>
+                                <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                                 {isAr ? cfg.arShortLabel : cfg.shortLabel}
                               </span>
                               {isPoLinked ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                  <i className="fa-solid fa-link text-[7px]"></i> {t('inventory.labels.poLinked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  <i className="fa-solid fa-link text-[10px]"></i> {t('inventory.labels.poLinked')}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <i className="fa-solid fa-boxes-stacked text-[7px]"></i> {t('inventory.labels.stocked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <i className="fa-solid fa-boxes-stacked text-[10px]"></i> {t('inventory.labels.stocked')}
                                 </span>
                               )}
-                              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                              <span className="text-[11px] font-bold text-slate-400">
                                 &bull; {r.category || t('inventory.labels.mechanical')}
                               </span>
                             </div>
@@ -2045,13 +2048,13 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               {plainText(r.description)}
                             </h4>
 
-                            <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500 flex-wrap">
+                            <div className="flex items-center gap-3 text-[11px] font-bold text-slate-500 flex-wrap">
                               <span>
                                 <span className="text-slate-400 font-normal">{t('inventory.labels.po')}:</span> <strong className="font-mono text-slate-800">{r.poNumber ? `#${r.poNumber}` : 'N/A'}</strong>
                               </span>
                               <span>&bull;</span>
                               <span>
-                                <span className="text-slate-400 font-normal">{t('inventory.labels.order')}:</span> <strong className="text-slate-800">{r.orderRef || 'STOCK'}</strong>
+                                <span className="text-slate-400 font-normal">{t('inventory.labels.order')}:</span> <strong className="text-slate-800">{refLabel(r.orderRef, isAr)}</strong>
                               </span>
                               <span>&bull;</span>
                               <span className="flex items-center gap-1">
@@ -2064,39 +2067,39 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           {/* Middle: In Stock, Reserved, Available Badges */}
                           <div className="shrink-0 flex items-center gap-3 bg-slate-50/90 p-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-100 self-start xl:self-center">
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.inStock')}</div>
+                              <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.inStock')}</div>
                               <div className="text-sm font-black text-slate-900">{inStock.toLocaleString()}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                             <div className="h-7 w-px bg-slate-200"></div>
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-amber-500">{t('inventory.labels.reserved')}</div>
+                              <div className="text-[11px] font-bold text-amber-500">{t('inventory.labels.reserved')}</div>
                               <div className={`text-sm font-black ${rsrv > 0 ? 'text-amber-600' : 'text-slate-300'}`}>{rsrv.toLocaleString()}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                             <div className="h-7 w-px bg-slate-200"></div>
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-blue-500">{t('inventory.labels.available')}</div>
+                              <div className="text-[11px] font-bold text-blue-500">{t('inventory.labels.available')}</div>
                               <div className="text-sm font-black text-blue-600">{avail.toLocaleString()}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                           </div>
 
                           {/* Right: Total Value & Open Stock Card button */}
                           <div className={`shrink-0 flex items-center justify-between xl:justify-end gap-5 ${isAr ? 'pr-2' : 'pl-2'} border-t xl:border-t-0 pt-3 xl:pt-0 border-slate-100`}>
                             <div className={isAr ? 'text-right xl:text-left' : 'text-left xl:text-right'}>
-                              <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.totalValue')}</div>
+                              <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.totalValue')}</div>
                               <div className="text-sm font-black text-slate-900 font-mono">
                                 {totalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'}
                               </div>
-                              <div className="text-[8px] font-bold text-slate-400">
+                              <div className="text-[11px] font-bold text-slate-400">
                                 @ {cost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'} / {r.unit}
                               </div>
                             </div>
 
                             <button
                               onClick={(e) => { e.stopPropagation(); openComponentStockCard(r); }}
-                              className="px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-xs transition-all flex items-center gap-2 group-hover:bg-blue-600 shrink-0"
+                              className="px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-[12px] font-bold shadow-xs transition-all flex items-center gap-2 group-hover:bg-blue-600 shrink-0"
                             >
                               <i className="fa-solid fa-id-card"></i>
                               <span>{t('inventory.actions.stockCard')}</span>
@@ -2112,7 +2115,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             ) : (
               <SortableTable<InventoryItem>
                 storageKey="inv-component-stock"
-                theadClassName="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b"
+                emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+                theadClassName="bg-slate-50 text-[12px] font-bold text-slate-400 border-b"
                 data={filteredComponentItems}
                 rowKey={(r) => r.id}
                 onRowClick={(r) => openComponentStockCard(r)}
@@ -2132,9 +2136,9 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     sortValue: r => r.sku || r.description,
                     render: r => (
                       <>
-                        <div className="font-mono text-[10px] font-black text-blue-600">{r.sku}</div>
+                        <div className="font-mono text-[11px] font-black text-blue-600">{r.sku}</div>
                         <div className="font-bold text-slate-800 text-xs">{plainText(r.description)}</div>
-                        <div className="text-[9px] text-slate-400 font-medium uppercase">{r.category}</div>
+                        <div className="text-[11px] text-slate-400 font-medium">{r.category}</div>
                       </>
                     )
                   },
@@ -2150,20 +2154,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       return (
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-black text-slate-900 uppercase font-mono">#{r.poNumber || 'N/A'}</span>
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`} title={cfg.tooltip}>
-                              <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                            <span className="text-[12px] font-bold text-slate-900 font-mono">#{r.poNumber || 'N/A'}</span>
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`} title={cfg.tooltip}>
+                              <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                               {isAr ? cfg.arShortLabel : cfg.shortLabel}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[9px] font-bold text-slate-500 uppercase">{r.orderRef || 'STOCK'}</span>
+                            <span className="text-[11px] font-bold text-slate-500">{refLabel(r.orderRef, isAr)}</span>
                             {isPoLinked ? (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[7px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                 <i className="fa-solid fa-link text-[6px]"></i> {t('inventory.labels.poLinked')}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[7px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <i className="fa-solid fa-boxes-stacked text-[6px]"></i> {t('inventory.labels.stocked')}
                               </span>
                             )}
@@ -2186,7 +2190,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     render: r => (
                       <button
                         onClick={(e) => { e.stopPropagation(); openComponentStockCard(r); }}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 mx-auto"
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 mx-auto"
                       >
                         <i className="fa-solid fa-id-card"></i>
                         <span>{t('inventory.actions.card')}</span>
@@ -2203,7 +2207,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             viewMode === 'cards' ? (
               <div className="p-6">
                 {filteredProductItems.length === 0 ? (
-                  <div className="p-16 text-center text-slate-400 italic text-xs font-black uppercase tracking-widest bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
+                  <div className="p-16 text-center text-slate-400 italic text-xs font-bold bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
                     <i className="fa-solid fa-warehouse text-3xl mb-1 opacity-30 block"></i>
                     <span>
                       {stockMetricFilter === 'linked'
@@ -2217,7 +2221,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     {stockMetricFilter !== 'total' && (
                       <button
                         onClick={() => setStockMetricFilter('total')}
-                        className="not-italic px-4 py-2 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-sm"
+                        className="not-italic px-4 py-2 bg-emerald-600 text-white rounded-xl text-[12px] font-bold hover:bg-emerald-700 transition-all shadow-sm"
                       >
                         <i className={`fa-solid fa-vault ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>
                         {t('inventory.metrics.resetToTotal')}
@@ -2247,20 +2251,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               <span className="font-mono text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">
                                 {p.order.internalOrderNumber}
                               </span>
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`} title={isAr ? cfg.arLabel : cfg.label}>
-                                <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`} title={isAr ? cfg.arLabel : cfg.label}>
+                                <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                                 {isAr ? cfg.arShortLabel : cfg.shortLabel}
                               </span>
                               {isPoLinked ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                  <i className="fa-solid fa-link text-[7px]"></i> {t('inventory.labels.poLinked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  <i className="fa-solid fa-link text-[10px]"></i> {t('inventory.labels.poLinked')}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <i className="fa-solid fa-boxes-stacked text-[7px]"></i> {t('inventory.labels.stocked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <i className="fa-solid fa-boxes-stacked text-[10px]"></i> {t('inventory.labels.stocked')}
                                 </span>
                               )}
-                              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+                              <span className="text-[11px] font-bold text-slate-400">
                                 &bull; {p.item.productionType === 'TRADING' ? (isAr ? 'تجارة' : 'TRADING') : (isAr ? 'تصنيع' : 'MANUFACTURING')}
                               </span>
                             </div>
@@ -2269,7 +2273,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               {plainText(p.item.description)}
                             </h4>
 
-                            <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500 flex-wrap">
+                            <div className="flex items-center gap-3 text-[11px] font-bold text-slate-500 flex-wrap">
                               <span className="flex items-center gap-1">
                                 <i className="fa-solid fa-building text-slate-400 text-[9px]"></i>
                                 <strong className="text-slate-800">{p.order.customerName}</strong>
@@ -2291,7 +2295,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               <i className="fa-solid fa-warehouse"></i>
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between text-[8px] font-black uppercase text-emerald-800">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
                                 <span>{t('inventory.labels.inProductStock')}</span>
                                 <span>{Math.round(Math.min(100, (p.hubQty / (p.target || 1)) * 100))}%</span>
                               </div>
@@ -2310,18 +2314,18 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           {/* Right: Total Value & Open Stock Card button */}
                           <div className={`shrink-0 flex items-center justify-between xl:justify-end gap-5 ${isAr ? 'pr-2' : 'pl-2'} border-t xl:border-t-0 pt-3 xl:pt-0 border-slate-100`}>
                             <div className={isAr ? 'text-right xl:text-left' : 'text-left xl:text-right'}>
-                              <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.totalValue')}</div>
+                              <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.totalValue')}</div>
                               <div className="text-sm font-black text-emerald-800 font-mono">
                                 {totalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'}
                               </div>
-                              <div className="text-[8px] font-bold text-slate-400">
+                              <div className="text-[11px] font-bold text-slate-400">
                                 @ {unitVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'} / {plainText(p.item.unit)}
                               </div>
                             </div>
 
                             <button
                               onClick={(e) => { e.stopPropagation(); openProductStockCard(p); }}
-                              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-xs transition-all flex items-center gap-2 shrink-0"
+                              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[12px] font-bold shadow-xs transition-all flex items-center gap-2 shrink-0"
                             >
                               <i className="fa-solid fa-id-card"></i>
                               <span>{t('inventory.actions.stockCard')}</span>
@@ -2337,7 +2341,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             ) : (
               <SortableTable
                 storageKey="inv-product-stock"
-                theadClassName="bg-emerald-900 text-[10px] font-black uppercase text-emerald-300 tracking-widest"
+                emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+                theadClassName="bg-emerald-900 text-[12px] font-bold text-emerald-300"
                 rowClassName="hover:bg-emerald-50/30 transition-colors"
                 data={filteredProductItems}
                 rowKey={(r) => `${r.order.id}-${r.item.id}`}
@@ -2364,11 +2369,11 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                         <>
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xs font-black text-blue-600">{r.order.internalOrderNumber}</span>
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cfg.badgeClass} border text-[8px] font-black uppercase tracking-tight shadow-xs whitespace-nowrap`} title={isAr ? cfg.arLabel : cfg.label}>
-                              <i className={`fa-solid ${cfg.icon} text-[8px]`}></i> {isAr ? cfg.arShortLabel : cfg.shortLabel}
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cfg.badgeClass} border text-[11px] font-bold shadow-xs whitespace-nowrap`} title={isAr ? cfg.arLabel : cfg.label}>
+                              <i className={`fa-solid ${cfg.icon} text-[10px]`}></i> {isAr ? cfg.arShortLabel : cfg.shortLabel}
                             </span>
                           </div>
-                          <div className="text-[9px] text-slate-400 mt-0.5">{r.order.customerReferenceNumber}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">{r.order.customerReferenceNumber}</div>
                         </>
                       );
                     }
@@ -2385,11 +2390,11 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           <div className="font-bold text-slate-800 text-sm">{r.order.customerName}</div>
                           <div className="mt-1">
                             {isPoLinked ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[7px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                 <i className="fa-solid fa-link text-[6px]"></i> {t('inventory.labels.poLinked')}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[7px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <i className="fa-solid fa-boxes-stacked text-[6px]"></i> {t('inventory.labels.stocked')}
                               </span>
                             )}
@@ -2398,8 +2403,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       );
                     }
                   },
-                  { key: 'lineItem', label: t('inventory.labels.productItem'), headerClassName: 'px-8 py-4 text-white', sortValue: r => plainText(r.item.description), render: r => (<><div className="font-bold text-slate-700 text-xs">{plainText(r.item.description)}</div><div className="text-[9px] text-slate-400 mt-0.5">{t('inventory.labels.orderQty')}: {r.target} {plainText(r.item.unit)}</div></>) },
-                  { key: 'inHub', label: t('inventory.labels.inProductStock'), headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.hubQty, render: r => (<><div className="font-black text-emerald-600 text-sm">{r.hubQty.toLocaleString()}</div><div className="text-[9px] text-slate-400">{plainText(r.item.unit)}</div></>) },
+                  { key: 'lineItem', label: t('inventory.labels.productItem'), headerClassName: 'px-8 py-4 text-white', sortValue: r => plainText(r.item.description), render: r => (<><div className="font-bold text-slate-700 text-xs">{plainText(r.item.description)}</div><div className="text-[11px] text-slate-400 mt-0.5">{t('inventory.labels.orderQty')}: {r.target} {plainText(r.item.unit)}</div></>) },
+                  { key: 'inHub', label: t('inventory.labels.inProductStock'), headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.hubQty, render: r => (<><div className="font-bold text-emerald-600 text-sm">{r.hubQty.toLocaleString()}</div><div className="text-[11px] text-slate-400">{plainText(r.item.unit)}</div></>) },
                   {
                     key: 'mfdTarget',
                     label: t('inventory.labels.fulfillmentTarget'),
@@ -2411,7 +2416,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                         return (
                           <div>
                             <div className="font-black text-cyan-700 text-sm">{r.hubQty.toLocaleString()} / {r.target.toLocaleString()}</div>
-                            <span className="text-[8px] font-black px-1.5 py-0.5 bg-cyan-50 text-cyan-700 border border-cyan-200 rounded uppercase">{t('inventory.labels.tradeReceived')}</span>
+                            <span className="text-[11px] font-bold px-1.5 py-0.5 bg-cyan-50 text-cyan-700 border border-cyan-200 rounded">{t('inventory.labels.tradeReceived')}</span>
                           </div>
                         );
                       }
@@ -2450,7 +2455,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     render: r => (
                       <button
                         onClick={(e) => { e.stopPropagation(); openProductStockCard(r); }}
-                        className="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-700 hover:text-white text-emerald-800 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 mx-auto"
+                        className="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-700 hover:text-white text-emerald-800 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 mx-auto"
                       >
                         <i className="fa-solid fa-id-card"></i>
                         <span>{t('inventory.actions.card')}</span>
@@ -2467,7 +2472,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             viewMode === 'cards' ? (
               <div className="p-6">
                 {filteredTotalStockItems.length === 0 ? (
-                  <div className="p-16 text-center text-slate-400 italic text-xs font-black uppercase tracking-widest bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
+                  <div className="p-16 text-center text-slate-400 italic text-xs font-bold bg-slate-50/50 rounded-2xl border border-slate-100 flex flex-col items-center justify-center gap-3">
                     <i className="fa-solid fa-layer-group text-3xl mb-1 opacity-30 block"></i>
                     <span>
                       {stockMetricFilter === 'linked'
@@ -2481,7 +2486,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     {stockMetricFilter !== 'total' && (
                       <button
                         onClick={() => setStockMetricFilter('total')}
-                        className="not-italic px-4 py-2 bg-slate-800 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 transition-all shadow-sm"
+                        className="not-italic px-4 py-2 bg-slate-800 text-white rounded-xl text-[12px] font-bold hover:bg-slate-900 transition-all shadow-sm"
                       >
                         <i className={`fa-solid fa-vault ${isAr ? 'ml-1.5' : 'mr-1.5'}`}></i>
                         {t('inventory.metrics.resetToTotal')}
@@ -2505,28 +2510,28 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           <div className={`min-w-0 flex-[1.6] ${isAr ? 'pr-2' : 'pl-2'} space-y-1.5`}>
                             <div className="flex items-center gap-2 flex-wrap">
                               {r.stockType === 'Component' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200">
-                                  <i className="fa-solid fa-microchip text-[7px]"></i> {t('inventory.labels.component')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                  <i className="fa-solid fa-microchip text-[10px]"></i> {t('inventory.labels.component')}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <i className="fa-solid fa-cube text-[7px]"></i> {t('inventory.labels.product')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <i className="fa-solid fa-cube text-[10px]"></i> {t('inventory.labels.product')}
                                 </span>
                               )}
                               <span className="font-mono text-xs font-black text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 shadow-2xs">
                                 {r.identifier}
                               </span>
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`} title={cfg.tooltip}>
-                                <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`} title={cfg.tooltip}>
+                                <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                                 {isAr ? cfg.arShortLabel : cfg.shortLabel}
                               </span>
                               {r.isPoLinked ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                  <i className="fa-solid fa-link text-[7px]"></i> {t('inventory.labels.poLinked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  <i className="fa-solid fa-link text-[10px]"></i> {t('inventory.labels.poLinked')}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <i className="fa-solid fa-boxes-stacked text-[7px]"></i> {t('inventory.labels.stocked')}
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <i className="fa-solid fa-boxes-stacked text-[10px]"></i> {t('inventory.labels.stocked')}
                                 </span>
                               )}
                             </div>
@@ -2535,9 +2540,9 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                               {plainText(r.description)}
                             </h4>
 
-                            <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500 flex-wrap">
+                            <div className="flex items-center gap-3 text-[11px] font-bold text-slate-500 flex-wrap">
                               <span>
-                                <span className="text-slate-400 font-normal">{isAr ? 'أمر الشراء / المرجع:' : 'PO / Ref:'}</span> <strong className="font-mono text-slate-800">#{r.poNumber || r.orderRef}</strong>
+                                <span className="text-slate-400 font-normal">{isAr ? 'أمر الشراء / المرجع:' : 'PO / Ref:'}</span> <strong className="font-mono text-slate-800">#{r.poNumber || refLabel(r.orderRef, isAr)}</strong>
                               </span>
                               <span>&bull;</span>
                               <span className="flex items-center gap-1">
@@ -2550,39 +2555,39 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           {/* Middle: In Stock & Reserved */}
                           <div className="shrink-0 flex items-center gap-3 bg-slate-50/90 p-2.5 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-100 self-start xl:self-center">
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.inStock')}</div>
+                              <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.inStock')}</div>
                               <div className="text-sm font-black text-slate-900">{r.quantityInStock.toLocaleString()}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                             <div className="h-7 w-px bg-slate-200"></div>
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-amber-500">{t('inventory.labels.reserved')}</div>
+                              <div className="text-[11px] font-bold text-amber-500">{t('inventory.labels.reserved')}</div>
                               <div className={`text-sm font-black ${r.quantityReserved > 0 ? 'text-amber-600' : 'text-slate-300'}`}>{r.quantityReserved > 0 ? r.quantityReserved.toLocaleString() : '0'}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                             <div className="h-7 w-px bg-slate-200"></div>
                             <div className="text-center px-2">
-                              <div className="text-[8px] font-black uppercase text-blue-500">{t('inventory.labels.available')}</div>
+                              <div className="text-[11px] font-bold text-blue-500">{t('inventory.labels.available')}</div>
                               <div className="text-sm font-black text-blue-600">{Math.max(0, r.quantityInStock - r.quantityReserved).toLocaleString()}</div>
-                              <div className="text-[8px] text-slate-400 font-bold">{r.unit}</div>
+                              <div className="text-[11px] text-slate-400 font-bold">{r.unit}</div>
                             </div>
                           </div>
 
                           {/* Right: Total Value & Open Stock Card button */}
                           <div className={`shrink-0 flex items-center justify-between xl:justify-end gap-5 ${isAr ? 'pr-2' : 'pl-2'} border-t xl:border-t-0 pt-3 xl:pt-0 border-slate-100`}>
                             <div className={isAr ? 'text-right xl:text-left' : 'text-left xl:text-right'}>
-                              <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.totalValue')}</div>
+                              <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.totalValue')}</div>
                               <div className="text-sm font-black text-slate-900 font-mono">
                                 {r.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'}
                               </div>
-                              <div className="text-[8px] font-bold text-slate-400">
+                              <div className="text-[11px] font-bold text-slate-400">
                                 @ {r.unitValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {isAr ? 'ج.م.' : 'L.E.'} / {r.unit}
                               </div>
                             </div>
 
                             <button
                               onClick={(e) => { e.stopPropagation(); openTotalStockCard(r); }}
-                              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-xs transition-all flex items-center gap-2 shrink-0"
+                              className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[12px] font-bold shadow-xs transition-all flex items-center gap-2 shrink-0"
                             >
                               <i className="fa-solid fa-id-card"></i>
                               <span>{t('inventory.actions.stockCard')}</span>
@@ -2598,7 +2603,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             ) : (
               <SortableTable<TotalStockItem>
                 storageKey="inv-total-stock"
-                theadClassName="bg-slate-900 text-[10px] font-black uppercase text-slate-300 tracking-widest"
+                emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+                theadClassName="bg-slate-900 text-[12px] font-bold text-slate-300"
                 rowClassName="hover:bg-slate-50 transition-colors"
                 data={filteredTotalStockItems}
                 rowKey={(r) => r.id}
@@ -2620,12 +2626,12 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     sortValue: r => r.stockType,
                     render: r => (
                       r.stockType === 'Component' ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                          <i className="fa-solid fa-microchip text-[7px]"></i> {t('inventory.labels.component')}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                          <i className="fa-solid fa-microchip text-[10px]"></i> {t('inventory.labels.component')}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                          <i className="fa-solid fa-cube text-[7px]"></i> {t('inventory.labels.product')}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                          <i className="fa-solid fa-cube text-[10px]"></i> {t('inventory.labels.product')}
                         </span>
                       )
                     )
@@ -2637,7 +2643,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     sortValue: r => r.identifier || r.description,
                     render: r => (
                       <>
-                        <div className="font-mono text-[10px] font-black text-blue-600">{r.identifier}</div>
+                        <div className="font-mono text-[11px] font-black text-blue-600">{r.identifier}</div>
                         <div className="font-bold text-slate-800 text-xs truncate max-w-[240px]" title={plainText(r.description)}>{plainText(r.description)}</div>
                       </>
                     )
@@ -2652,13 +2658,13 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       return (
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] font-black text-slate-900 uppercase font-mono">#{r.orderRef}</span>
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-black border uppercase tracking-wider ${cfg.badgeClass}`} title={cfg.tooltip}>
-                              <i className={`fa-solid ${cfg.icon} text-[7px]`}></i>
+                            <span className="text-[12px] font-bold text-slate-900 font-mono">#{refLabel(r.orderRef, isAr)}</span>
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold border ${cfg.badgeClass}`} title={cfg.tooltip}>
+                              <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                               {isAr ? cfg.arShortLabel : cfg.shortLabel}
                             </span>
                           </div>
-                          <div className="text-[9px] text-slate-500 font-bold uppercase truncate max-w-[180px]">{r.customerName}</div>
+                          <div className="text-[11px] text-slate-500 font-bold truncate max-w-[180px]">{r.customerName}</div>
                         </div>
                       );
                     }
@@ -2670,12 +2676,12 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     sortValue: r => r.isPoLinked ? 1 : 0,
                     render: r => (
                       r.isPoLinked ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
-                          <i className="fa-solid fa-link text-[7px]"></i> {t('inventory.labels.poLinked')}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
+                          <i className="fa-solid fa-link text-[10px]"></i> {t('inventory.labels.poLinked')}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                          <i className="fa-solid fa-boxes-stacked text-[7px]"></i> {t('inventory.labels.stocked')}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                          <i className="fa-solid fa-boxes-stacked text-[10px]"></i> {t('inventory.labels.stocked')}
                         </span>
                       )
                     )
@@ -2721,7 +2727,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     render: r => (
                       <button
                         onClick={(e) => { e.stopPropagation(); openTotalStockCard(r); }}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 mx-auto"
+                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 mx-auto"
                       >
                         <i className="fa-solid fa-id-card"></i>
                         <span>{t('inventory.actions.card')}</span>
@@ -2740,7 +2746,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           <div className="p-8 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-50/50">
             <div>
               <h3 className="text-xl font-black text-slate-800">{t('inventory.reception.title')}</h3>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t('inventory.reception.subtitle')}</p>
+              <p className="text-[12px] font-bold text-slate-400 mt-1">{t('inventory.reception.subtitle')}</p>
             </div>
             <div className="flex flex-1 max-w-xl items-center gap-3 w-full md:w-auto">
               <div className="flex-1 relative">
@@ -2765,7 +2771,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               <select
                 value={selectedSupplierId}
                 onChange={e => setSelectedSupplierId(e.target.value)}
-                className="px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest outline-none focus:ring-4 focus:ring-blue-50 whitespace-nowrap"
+                className="px-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-[12px] font-bold outline-none focus:ring-4 focus:ring-blue-50 whitespace-nowrap"
               >
                 <option value="all">{t('inventory.reception.globalVendors')}</option>
                 {suppliers.map(s => <option key={s.id} value={s.id}>{plainText(s.name)}</option>)}
@@ -2774,7 +2780,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           </div>
           <SortableTable
             storageKey="inv-reception"
-            theadClassName="bg-slate-900 text-[10px] font-black uppercase text-slate-400 tracking-widest"
+            emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+            theadClassName="bg-slate-900 text-[12px] font-bold text-slate-400"
             data={filteredTransitComponents}
             rowKey={(r) => r.comp.id || `${r.order.id}-${r.item.id}-${r.comp.description}`}
             rowClassName={(r) => `hover:bg-slate-50 transition-colors ${r.order.status === OrderStatus.IN_HOLD ? 'opacity-50 grayscale' : ''}`}
@@ -2793,11 +2800,11 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                         {displayPo !== 'N/A' ? `#${displayPo}` : 'N/A'}
                       </div>
                       {r.order.customerReferenceNumber && r.comp.poNumber && (
-                        <div className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
+                        <div className="text-[11px] font-bold text-slate-400 mt-0.5">
                           {t('inventory.labels.custPo')}: {r.order.customerReferenceNumber}
                         </div>
                       )}
-                      <div className="text-[9px] font-mono font-bold text-slate-400 mt-0.5">
+                      <div className="text-[11px] font-mono font-bold text-slate-400 mt-0.5">
                         {t('inventory.labels.ref')}: {r.order.internalOrderNumber}
                       </div>
                     </>
@@ -2814,7 +2821,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   const poType = getOrderPoType(r.order, r.item, r.comp);
                   const cfg = getPoTypeConfig(poType);
                   return (
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 ${cfg.badgeClass} border rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap shadow-sm`}>
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 ${cfg.badgeClass} border rounded-lg text-[12px] font-bold whitespace-nowrap shadow-sm`}>
                       <i className={`fa-solid ${cfg.icon} text-[9px]`}></i>
                       {isAr ? cfg.arLabel : cfg.label}
                     </span>
@@ -2832,7 +2839,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   return (
                     <>
                       <div className="font-black text-slate-800 text-xs">{supplierName}</div>
-                      <div className="text-[10px] font-bold text-slate-400 uppercase mt-1">
+                      <div className="text-[12px] font-bold text-slate-400 mt-1">
                         {isStock ? t('inventory.labels.internalStock') : (r.order.customerName || 'N/A')}
                       </div>
                     </>
@@ -2848,7 +2855,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   <>
                     <div className="font-bold text-slate-700 text-xs">{plainText(r.comp.description)}</div>
                     {(r.comp.componentNumber || r.comp.supplierPartNumber) && (
-                      <div className="text-[9px] font-mono text-slate-400 mt-0.5">
+                      <div className="text-[11px] font-mono text-slate-400 mt-0.5">
                         {t('inventory.labels.part')}: {plainText(r.comp.componentNumber) || plainText(r.comp.supplierPartNumber)}
                       </div>
                     )}
@@ -2867,7 +2874,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       {plainText(r.comp.quantity)} <span className="text-slate-400 font-bold">{plainText(r.comp.unit)}</span>
                     </span>
                     {(r.comp.receivedQty || 0) > 0 && (
-                      <div className="text-[9px] font-bold text-emerald-600 mt-0.5">
+                      <div className="text-[11px] font-bold text-emerald-600 mt-0.5">
                         {isAr ? 'المستلم:' : 'Rcvd:'} {plainText(r.comp.receivedQty)} {plainText(r.comp.unit)}
                       </div>
                     )}
@@ -2889,7 +2896,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       setPendingConfirm({ type: 'material', order: r.order, item: r.item, comp: r.comp });
                       setReceivedQtyInput('');
                     }}
-                    className="px-6 py-3 bg-emerald-600 text-white font-black text-[10px] uppercase rounded-xl shadow-lg hover:bg-emerald-700 transition-all whitespace-nowrap"
+                    className="px-6 py-3 bg-emerald-600 text-white font-bold text-[12px] rounded-xl shadow-lg hover:bg-emerald-700 transition-all whitespace-nowrap"
                   >
                     {t('inventory.actions.processReception')}
                   </button>
@@ -2897,7 +2904,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <button
                       data-testid="r49-receive-deliver"
                       onClick={() => r49Open('receive', r.order, r.item, r49Max, r.comp)}
-                      className="px-4 py-2 bg-violet-600 text-white font-black text-[9px] uppercase rounded-xl shadow hover:bg-violet-700 transition-all whitespace-nowrap"
+                      className="px-4 py-2 bg-violet-600 text-white font-bold text-[11px] rounded-xl shadow hover:bg-violet-700 transition-all whitespace-nowrap"
                     >
                       <i className="fa-solid fa-truck-fast"></i> {isAr ? 'استلام وتسليم للعميل' : 'Receive and deliver to customer'}
                     </button>
@@ -2916,16 +2923,17 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
               <div>
-                <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">{t('inventory.hub.title')}</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{t('inventory.hub.subtitle')}</p>
+                <h3 className="text-xl font-bold text-slate-800">{t('inventory.hub.title')}</h3>
+                <p className="text-[12px] font-bold text-slate-400 mt-1">{t('inventory.hub.subtitle')}</p>
               </div>
-              <div className="px-4 py-2 bg-amber-50 text-amber-600 border border-amber-100 rounded-xl text-[10px] font-black uppercase tracking-tighter">
+              <div className="px-4 py-2 bg-amber-50 text-amber-600 border border-amber-100 rounded-xl text-[12px] font-bold">
                 {isAr ? `${finishedGoodsAwaitingHub.length} طلبات منتهية في المصنع` : `${finishedGoodsAwaitingHub.length} Orders Finished in Factory`}
               </div>
             </div>
             <SortableTable<HubIntakeRow>
               storageKey="inv-hub-intake"
-              theadClassName="bg-slate-900 text-[10px] font-black uppercase text-slate-400 tracking-widest"
+              emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+              theadClassName="bg-slate-900 text-[12px] font-bold text-slate-400"
               rowClassName="hover:bg-amber-50/30 transition-colors"
               data={hubIntakeRows}
               rowKey={(r) => `${r.order.id}-${r.item.id}`}
@@ -2943,20 +2951,20 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       <>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs font-black text-blue-600">{r.order.internalOrderNumber}</span>
-                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cfg.badgeClass} border text-[8px] font-black uppercase tracking-tight shadow-xs whitespace-nowrap`} title={isAr ? cfg.arLabel : cfg.label}>
-                            <i className={`fa-solid ${cfg.icon} text-[8px]`}></i> {isAr ? cfg.arShortLabel : cfg.shortLabel}
+                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cfg.badgeClass} border text-[11px] font-bold shadow-xs whitespace-nowrap`} title={isAr ? cfg.arLabel : cfg.label}>
+                            <i className={`fa-solid ${cfg.icon} text-[10px]`}></i> {isAr ? cfg.arShortLabel : cfg.shortLabel}
                           </span>
                         </div>
                         <div className="font-bold text-slate-800 text-sm mt-0.5">{r.order.customerName}</div>
-                        <div className="text-[9px] font-bold text-slate-400 mt-1">{r.order.status === OrderStatus.MANUFACTURING_COMPLETED ? (isAr ? 'اكتمل التصنيع' : 'MFG Complete') : (isAr ? 'قيد الإنتاج' : 'In Production')}</div>
+                        <div className="text-[11px] font-bold text-slate-400 mt-1">{r.order.status === OrderStatus.MANUFACTURING_COMPLETED ? (isAr ? 'اكتمل التصنيع' : 'MFG Complete') : (isAr ? 'قيد الإنتاج' : 'In Production')}</div>
                       </>
                     );
                   }
                 },
-                { key: 'lineItem', label: isAr ? 'بند الطلب' : 'Line Item', headerClassName: 'px-8 py-4 text-white', sortValue: r => plainText(r.item.description), render: r => (<><div className="font-bold text-slate-700 text-xs">{plainText(r.item.description)}</div><div className="text-[9px] text-slate-400 mt-0.5">{isAr ? 'الهدف:' : 'Target:'} {getItemEffectiveQty(r.item)} {plainText(r.item.unit)}</div></>) },
-                { key: 'manufactured', label: isAr ? 'المصنّع' : 'Manufactured', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.mfd, render: r => (<><div className="font-black text-blue-600 text-sm">{r.mfd.toLocaleString()}</div><div className="text-[9px] text-slate-400">{plainText(r.item.unit)}</div></>) },
-                { key: 'inHub', label: isAr ? 'في المركز' : 'In Hub', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.hub, render: r => (<><div className="font-black text-emerald-600 text-sm">{r.hub.toLocaleString()}</div><div className="text-[9px] text-slate-400">{plainText(r.item.unit)}</div></>) },
-                { key: 'readyIntake', label: isAr ? 'جاهز للاستلام' : 'Ready for Intake', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.readyForIntake, render: r => (<><div className="font-black text-amber-600 text-sm">{r.readyForIntake.toLocaleString()}</div><div className="text-[9px] text-slate-400">{plainText(r.item.unit)}</div></>) },
+                { key: 'lineItem', label: isAr ? 'بند الطلب' : 'Line Item', headerClassName: 'px-8 py-4 text-white', sortValue: r => plainText(r.item.description), render: r => (<><div className="font-bold text-slate-700 text-xs">{plainText(r.item.description)}</div><div className="text-[11px] text-slate-400 mt-0.5">{isAr ? 'الهدف:' : 'Target:'} {getItemEffectiveQty(r.item)} {plainText(r.item.unit)}</div></>) },
+                { key: 'manufactured', label: isAr ? 'المصنّع' : 'Manufactured', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.mfd, render: r => (<><div className="font-bold text-blue-600 text-sm">{r.mfd.toLocaleString()}</div><div className="text-[11px] text-slate-400">{plainText(r.item.unit)}</div></>) },
+                { key: 'inHub', label: isAr ? 'في المركز' : 'In Hub', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.hub, render: r => (<><div className="font-bold text-emerald-600 text-sm">{r.hub.toLocaleString()}</div><div className="text-[11px] text-slate-400">{plainText(r.item.unit)}</div></>) },
+                { key: 'readyIntake', label: isAr ? 'جاهز للاستلام' : 'Ready for Intake', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-6 text-center', sortValue: r => r.readyForIntake, render: r => (<><div className="font-bold text-amber-600 text-sm">{r.readyForIntake.toLocaleString()}</div><div className="text-[11px] text-slate-400">{plainText(r.item.unit)}</div></>) },
                 { key: 'sla', label: isAr ? 'اتفاقية مستوى الخدمة' : 'SLA', headerClassName: 'px-8 py-4 text-white', sortable: false, render: r => <ThresholdTimer order={r.order} limitHrs={config.settings.transitToHubLimitHrs} /> },
                 {
                   key: 'action', label: t('inventory.labels.action'), headerClassName: `px-8 py-4 text-white ${isAr ? 'text-left' : 'text-right'}`, cellClassName: `px-8 py-6 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: r => (
@@ -2975,7 +2983,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           setPendingConfirm({ type: 'hub', order: r.order });
                         }
                       }}
-                      className={`px-5 py-2.5 bg-blue-600 text-white font-black text-[10px] uppercase rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2 ${isAr ? 'mr-auto' : 'ml-auto'} shadow-lg shadow-blue-100`}
+                      className={`px-5 py-2.5 bg-blue-600 text-white font-bold text-[12px] rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2 ${isAr ? 'mr-auto' : 'ml-auto'} shadow-lg shadow-blue-100`}
                     >
                       {processingId === r.order.id ? <i className="fa-solid fa-spinner fa-spin"></i> : <i className="fa-solid fa-warehouse"></i>}
                       {r.isFallback ? (isAr ? 'استلام الكل' : 'Intake All') : (isAr ? 'تأكيد استلام المركز' : 'Confirm Hub Intake')}
@@ -2989,23 +2997,24 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           {r49On && (
             <div data-testid="r49-hub-deliver" className="bg-white rounded-3xl border border-violet-200 shadow-sm overflow-hidden">
               <div className="p-8 border-b border-violet-100 bg-violet-50/50">
-                <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">{isAr ? 'تسليم للعميل من المخزن (بتفويض المالية)' : 'Deliver to customer from stock (finance delegated)'}</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{isAr ? 'البضاعة المستلمة لكل أمر؛ التسليم دون انتظار اعتماد المالية' : 'Received goods per order; deliver without waiting for the finance approval'}</p>
+                <h3 className="text-xl font-bold text-slate-800">{isAr ? 'تسليم للعميل من المخزن (بتفويض المالية)' : 'Deliver to customer from stock (finance delegated)'}</h3>
+                <p className="text-[12px] font-bold text-slate-400 mt-1">{isAr ? 'البضاعة المستلمة لكل أمر؛ التسليم دون انتظار اعتماد المالية' : 'Received goods per order; deliver without waiting for the finance approval'}</p>
               </div>
               <SortableTable<{ order: CustomerOrder; item: CustomerOrderItem; max: number }>
                 storageKey="inv-r49-deliver"
-                theadClassName="bg-slate-900 text-[10px] font-black uppercase text-slate-400 tracking-widest"
+                emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+                theadClassName="bg-slate-900 text-[12px] font-bold text-slate-400"
                 rowClassName="hover:bg-violet-50/30 transition-colors"
                 data={r49DeliverRows}
                 rowKey={(r) => `${r.order.id}-${r.item.id}`}
                 emptyMessage={isAr ? 'لا توجد بضاعة مستلمة بانتظار التسليم.' : 'No received goods waiting for delivery.'}
                 columns={[
-                  { key: 'ref', label: isAr ? 'المرجع / العميل' : 'Reference / Customer', headerClassName: 'px-8 py-4 text-white', cellClassName: 'px-8 py-4', sortValue: r => r.order.internalOrderNumber, render: r => (<><div className="font-mono text-xs font-black text-blue-600">{r.order.internalOrderNumber}</div><div className="font-bold text-slate-800 text-sm">{r.order.customerName}</div><div className="text-[9px] font-bold text-slate-400">{t('inventory.labels.custPo')}: {r.order.customerReferenceNumber}</div></>) },
+                  { key: 'ref', label: isAr ? 'المرجع / العميل' : 'Reference / Customer', headerClassName: 'px-8 py-4 text-white', cellClassName: 'px-8 py-4', sortValue: r => r.order.internalOrderNumber, render: r => (<><div className="font-mono text-xs font-bold text-blue-600">{r.order.internalOrderNumber}</div><div className="font-bold text-slate-800 text-sm">{r.order.customerName}</div><div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.custPo')}: {r.order.customerReferenceNumber}</div></>) },
                   { key: 'line', label: isAr ? 'بند الطلب' : 'Line Item', headerClassName: 'px-8 py-4 text-white', cellClassName: 'px-8 py-4', sortValue: r => plainText(r.item.description), render: r => <div className="font-bold text-slate-700 text-xs">{plainText(r.item.description)}</div> },
-                  { key: 'stock', label: isAr ? 'بالمخزن / المعتمد' : 'In stock / Approved', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-4 text-center', sortValue: r => r.max, render: r => (<><div className="font-black text-slate-900 text-xs">{Math.max(0, (r.item.hubReceivedQty || 0) - (r.item.dispatchedQty || 0))} {plainText(r.item.unit)}</div><div className="text-[9px] font-bold text-slate-400">{isAr ? 'معتمد من المالية:' : 'Finance approved:'} {Math.max(0, (r.item.approvedForDispatchQty || 0) - (r.item.dispatchedQty || 0))}</div></>) },
+                  { key: 'stock', label: isAr ? 'بالمخزن / المعتمد' : 'In stock / Approved', headerClassName: 'px-8 py-4 text-white text-center', cellClassName: 'px-8 py-4 text-center', sortValue: r => r.max, render: r => (<><div className="font-bold text-slate-900 text-xs">{Math.max(0, (r.item.hubReceivedQty || 0) - (r.item.dispatchedQty || 0))} {plainText(r.item.unit)}</div><div className="text-[11px] font-bold text-slate-400">{isAr ? 'معتمد من المالية:' : 'Finance approved:'} {Math.max(0, (r.item.approvedForDispatchQty || 0) - (r.item.dispatchedQty || 0))}</div></>) },
                   { key: 'action', label: t('inventory.labels.action'), headerClassName: `px-8 py-4 text-white ${isAr ? 'text-left' : 'text-right'}`, cellClassName: `px-8 py-4 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: r => (
                     <button data-testid="r49-deliver" onClick={() => r49Open('deliver', r.order, r.item, r.max)}
-                      className="px-4 py-2 bg-violet-600 text-white font-black text-[9px] uppercase rounded-xl shadow hover:bg-violet-700 transition-all whitespace-nowrap">
+                      className="px-4 py-2 bg-violet-600 text-white font-bold text-[11px] rounded-xl shadow hover:bg-violet-700 transition-all whitespace-nowrap">
                       <i className="fa-solid fa-truck"></i> {isAr ? 'تسليم للعميل (بتفويض المالية)' : 'Deliver to customer (finance delegated)'}
                     </button>
                   ) },
@@ -3016,17 +3025,19 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
 
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden opacity-80">
             <div className="p-8 border-b border-slate-100 flex justify-between items-center">
-              <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest">{isAr ? 'الأصول المجهزة (في انتظار الفوترة)' : 'Staged Assets (Awaiting Invoicing)'}</h3>
+              <h3 className="text-sm font-bold text-slate-400">{isAr ? 'الأصول المجهزة (في انتظار الفوترة)' : 'Staged Assets (Awaiting Invoicing)'}</h3>
             </div>
             <SortableTable<CustomerOrder>
               storageKey="inv-staged-assets"
+              emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+              theadClassName="bg-slate-50 text-[12px] font-bold text-slate-500 border-b"
               data={goodsInHubReadyForInvoice}
               rowKey={(r) => r.id}
               emptyMessage={isAr ? 'مستودع المركز فارغ حالياً.' : 'Hub storage currently empty.'}
               columns={[
-                { key: 'ref', label: t('inventory.labels.ref'), sortValue: r => r.internalOrderNumber, cellClassName: 'px-8 py-4', render: r => <span className="font-mono text-[10px] font-black text-slate-400">{r.internalOrderNumber}</span> },
+                { key: 'ref', label: t('inventory.labels.ref'), sortValue: r => r.internalOrderNumber, cellClassName: 'px-8 py-4', render: r => <span className="font-mono text-[11px] font-black text-slate-400">{r.internalOrderNumber}</span> },
                 { key: 'customer', label: isAr ? 'العميل' : 'Customer', sortValue: r => r.customerName, cellClassName: 'px-8 py-4', render: r => <span className="font-bold text-slate-500 text-xs">{r.customerName}</span> },
-                { key: 'status', label: isAr ? 'الحالة' : 'Status', cellClassName: `px-8 py-4 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: () => <span className="px-3 py-1 bg-slate-100 text-slate-400 text-[8px] font-black uppercase rounded border">{isAr ? 'جاهز للمالية' : 'Ready for Finance'}</span> },
+                { key: 'status', label: isAr ? 'الحالة' : 'Status', cellClassName: `px-8 py-4 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: () => <span className="px-3 py-1 bg-slate-100 text-slate-400 text-[11px] font-bold rounded border">{isAr ? 'جاهز للمالية' : 'Ready for Finance'}</span> },
               ]}
             />
           </div>
@@ -3038,23 +3049,24 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
               <div>
-                <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">{isAr ? 'الشحن النهائي واللوجستيات' : 'Final Dispatch & Logistics'}</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{isAr ? 'الطلبات المفوترة الجاهزة لتفويض التسليم' : 'Invoiced Orders Ready for Delivery Authorization'}</p>
+                <h3 className="text-xl font-bold text-slate-800">{isAr ? 'الشحن النهائي واللوجستيات' : 'Final Dispatch & Logistics'}</h3>
+                <p className="text-[12px] font-bold text-slate-400 mt-1">{isAr ? 'الطلبات المفوترة الجاهزة لتفويض التسليم' : 'Invoiced Orders Ready for Delivery Authorization'}</p>
               </div>
-              <div className="px-4 py-2 bg-sky-50 text-sky-600 border border-sky-100 rounded-xl text-[10px] font-black uppercase tracking-tighter animate-pulse">
+              <div className="px-4 py-2 bg-sky-50 text-sky-600 border border-sky-100 rounded-xl text-[12px] font-bold animate-pulse">
                 {isAr ? `${invoicedAwaitingDispatch.length} في انتظار الإرسال` : `${invoicedAwaitingDispatch.length} Awaiting Dispatch`}
               </div>
             </div>
             <SortableTable<CustomerOrder>
               storageKey="inv-dispatch"
-              theadClassName="bg-slate-900 text-[10px] font-black uppercase text-slate-400 tracking-widest"
+              emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+              theadClassName="bg-slate-900 text-[12px] font-bold text-slate-400"
               rowClassName="hover:bg-sky-50/40 transition-colors group"
               data={invoicedAwaitingDispatch}
               rowKey={(r) => r.id}
               emptyMessage={isAr ? 'خط اللوجستيات خالٍ' : 'Logistics Pipeline Clear'}
               columns={[
-                { key: 'tracking', label: isAr ? 'سياق التتبع' : 'Tracking Context', headerClassName: 'px-8 py-4 text-white', sortValue: r => r.customerName, render: r => (<><div className="font-black text-slate-800 text-sm">{r.customerName}</div><div className="font-mono text-[10px] text-blue-600 font-bold uppercase mt-1 tracking-widest">{r.internalOrderNumber}</div></>) },
-                { key: 'invoice', label: isAr ? 'بيانات الفاتورة' : 'Invoice Identification', headerClassName: 'px-8 py-4 text-white', sortValue: r => r.invoiceNumber || '', render: r => (<div className="inline-flex flex-col gap-1.5"><span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[9px] font-black uppercase rounded border border-emerald-100 flex items-center gap-2"><i className="fa-solid fa-file-invoice-dollar"></i>{isAr ? 'فاتورة ضريبية:' : 'Tax Invoice:'} {r.invoiceNumber}</span><div className="text-[8px] font-black text-rose-500 uppercase flex items-center gap-1.5 animate-pulse"><i className="fa-solid fa-triangle-exclamation"></i>{isAr ? 'إرسال البضائع مع الفاتورة المادية' : 'Dispatch goods with physical invoice'}</div></div>) },
+                { key: 'tracking', label: isAr ? 'سياق التتبع' : 'Tracking Context', headerClassName: 'px-8 py-4 text-white', sortValue: r => r.customerName, render: r => (<><div className="font-bold text-slate-800 text-sm">{r.customerName}</div><div className="font-mono text-[12px] text-blue-600 font-bold mt-1">{r.internalOrderNumber}</div></>) },
+                { key: 'invoice', label: isAr ? 'بيانات الفاتورة' : 'Invoice Identification', headerClassName: 'px-8 py-4 text-white', sortValue: r => r.invoiceNumber || '', render: r => (<div className="inline-flex flex-col gap-1.5"><span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-bold rounded border border-emerald-100 flex items-center gap-2"><i className="fa-solid fa-file-invoice-dollar"></i>{isAr ? 'فاتورة ضريبية:' : 'Tax Invoice:'} {r.invoiceNumber}</span><div className="text-[11px] font-bold text-rose-500 flex items-center gap-1.5 animate-pulse"><i className="fa-solid fa-triangle-exclamation"></i>{isAr ? 'إرسال البضائع مع الفاتورة المادية' : 'Dispatch goods with physical invoice'}</div></div>) },
                 {
                   key: 'readyItems', label: isAr ? 'الأصول القابلة للإرسال' : 'Dispatchable Assets', headerClassName: 'px-8 py-4 text-white', sortable: false, render: r => {
                     const readyItems = r.items.filter(i => {
@@ -3062,7 +3074,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       const approved = (i.approvedForDispatchQty || 0) - (i.dispatchedQty || 0);
                       return Math.min(inHub, approved) > 0;
                     });
-                    if (readyItems.length === 0) return <span className="text-[10px] font-bold text-slate-300 italic">{isAr ? 'لا توجد بنود معتمدة للإفراج' : 'No items cleared for release'}</span>;
+                    if (readyItems.length === 0) return <span className="text-[11px] font-bold text-slate-300 italic">{isAr ? 'لا توجد بنود معتمدة للإفراج' : 'No items cleared for release'}</span>;
                     return (
                       <div className="space-y-1">
                         {readyItems.map(i => {
@@ -3071,8 +3083,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                           const max = Math.max(0, Math.min(inHub, approved));
                           return (
                             <div key={i.id} className="flex items-center justify-between gap-3 bg-white/50 p-1.5 rounded-lg border border-slate-100/50">
-                              <span className="text-[10px] font-bold text-slate-600 truncate max-w-[120px]">{plainText(i.description)}</span>
-                              <span className="px-2 py-0.5 bg-sky-100 text-sky-700 text-[9px] font-black rounded-full whitespace-nowrap">{max} {plainText(i.unit)}</span>
+                              <span className="text-[11px] font-bold text-slate-600 truncate max-w-[120px]">{plainText(i.description)}</span>
+                              <span className="px-2 py-0.5 bg-sky-100 text-sky-700 text-[11px] font-bold rounded-full whitespace-nowrap">{max} {plainText(i.unit)}</span>
                             </div>
                           );
                         })}
@@ -3084,11 +3096,11 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 {
                   key: 'action', label: isAr ? 'تفويض الإجراء' : 'Action Authorization', headerClassName: `px-8 py-4 text-white ${isAr ? 'text-left' : 'text-right'}`, cellClassName: `px-8 py-6 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: r => (
                     <div className={`flex flex-col ${isAr ? 'items-start' : 'items-end'} gap-2`}>
-                      <button disabled={processingId === r.id} onClick={() => { setPendingDispatch(r); setDispatchInputs({}); }} className="px-6 py-3 bg-slate-900 text-white font-black text-[10px] uppercase rounded-xl hover:bg-black transition-all flex items-center gap-2 shadow-lg shadow-slate-200">
+                      <button disabled={processingId === r.id} onClick={() => { setPendingDispatch(r); setDispatchInputs({}); }} className="px-6 py-3 bg-slate-900 text-white font-bold text-[12px] rounded-xl hover:bg-black transition-all flex items-center gap-2 shadow-lg shadow-slate-200">
                         {processingId === r.id ? <i className="fa-solid fa-spinner fa-spin"></i> : <i className="fa-solid fa-truck-ramp-box"></i>}
                         {isAr ? 'تهيئة الإرسال' : 'Configure Dispatch'}
                       </button>
-                      <p className={`text-[8px] text-slate-400 font-bold uppercase ${isAr ? 'pl-1' : 'pr-1'} italic opacity-0 group-hover:opacity-100 transition-opacity`}>{isAr ? 'إرفاق الفاتورة الضريبية المادية بالبيان' : 'Attach physical Tax Invoice to manifest'}</p>
+                      <p className={`text-[11px] text-slate-400 font-bold ${isAr ? 'pl-1' : 'pr-1'} italic opacity-0 group-hover:opacity-100 transition-opacity`}>{isAr ? 'إرفاق الفاتورة الضريبية المادية بالبيان' : 'Attach physical Tax Invoice to manifest'}</p>
                     </div>
                   )
                 },
@@ -3099,20 +3111,21 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
           {recentDispatches.length > 0 && (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden opacity-60">
               <div className="p-8 border-b border-slate-100 bg-slate-50/50">
-                <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">{isAr ? 'الإرسالات اللوجستية الأخيرة' : 'Recent Logistics Departures'}</h3>
+                <h3 className="text-xs font-bold text-slate-400">{isAr ? 'الإرسالات اللوجستية الأخيرة' : 'Recent Logistics Departures'}</h3>
               </div>
               <SortableTable<CustomerOrder>
                 storageKey="inv-recent-dispatches"
-                theadClassName="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest border-b"
+                emptyClassName="px-8 py-16 text-center text-slate-400 italic text-sm font-bold"
+                theadClassName="bg-slate-50 text-[12px] font-bold text-slate-400 border-b"
                 data={recentDispatches}
                 rowKey={(r) => r.id}
                 columns={[
-                  { key: 'ref', label: t('inventory.labels.ref'), sortValue: r => r.internalOrderNumber, cellClassName: 'px-8 py-4', render: r => <span className="font-mono text-[10px] text-slate-400">{r.internalOrderNumber}</span> },
+                  { key: 'ref', label: t('inventory.labels.ref'), sortValue: r => r.internalOrderNumber, cellClassName: 'px-8 py-4', render: r => <span className="font-mono text-[11px] text-slate-400">{r.internalOrderNumber}</span> },
                   { key: 'customer', label: isAr ? 'العميل' : 'Customer', sortValue: r => r.customerName, cellClassName: 'px-8 py-4', render: r => <span className="font-bold text-slate-500 text-xs">{r.customerName}</span> },
                   {
                     key: 'actions', label: t('inventory.labels.action'), cellClassName: `px-8 py-4 ${isAr ? 'text-left' : 'text-right'}`, sortable: false, render: r => (
                       <div className={`flex items-center ${isAr ? 'justify-start' : 'justify-end'} gap-2`}>
-                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">{isAr ? 'تم التسليم للوجستيات' : 'Handed to Logistics'}</span>
+                        <span className="text-[11px] font-bold text-slate-400">{isAr ? 'تم التسليم للوجستيات' : 'Handed to Logistics'}</span>
                       </div>
                     )
                   },
@@ -3130,27 +3143,27 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               <>
                 <div className="flex items-center gap-4 mb-6">
                   <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shadow-inner"><i className="fa-solid fa-truck-ramp-box"></i></div>
-                  <div><h3 className="text-xl font-black text-slate-800">{isAr ? 'بوابة التحقق' : 'Verification Gate'}</h3><p className="text-[10px] font-black text-slate-400 uppercase">{isAr ? 'أدخل الكمية المستلمة الفعلية بدقة' : 'Input exact received quantity'}</p></div>
+                  <div><h3 className="text-xl font-bold text-slate-800">{isAr ? 'بوابة التحقق' : 'Verification Gate'}</h3><p className="text-[12px] font-bold text-slate-400">{isAr ? 'أدخل الكمية المستلمة الفعلية بدقة' : 'Input exact received quantity'}</p></div>
                 </div>
                 <div className="p-6 bg-slate-50 rounded-3xl border border-slate-100 mb-8 space-y-6">
                   <div className="flex items-center justify-between gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
                     <div>
-                      <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.poNumber')}</div>
+                      <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.poNumber')}</div>
                       <div className="font-mono text-xs font-black text-blue-600">
                         {pendingConfirm.comp?.poNumber ? `#${pendingConfirm.comp.poNumber}` : (pendingConfirm.order.customerReferenceNumber ? `#${pendingConfirm.order.customerReferenceNumber}` : 'N/A')}
                       </div>
                       {pendingConfirm.order.internalOrderNumber && (
-                        <div className="text-[8px] font-mono text-slate-400 mt-0.5">{isAr ? 'مرجع: ' : 'Ref: '}{pendingConfirm.order.internalOrderNumber}</div>
+                        <div className="text-[11px] font-mono text-slate-400 mt-0.5">{isAr ? 'مرجع: ' : 'Ref: '}{pendingConfirm.order.internalOrderNumber}</div>
                       )}
                     </div>
                     <div className={isAr ? 'text-left' : 'text-right'}>
-                      <div className="text-[8px] font-black uppercase text-slate-400">{t('inventory.labels.orderType')}</div>
+                      <div className="text-[11px] font-bold text-slate-400">{t('inventory.labels.orderType')}</div>
                       {(() => {
                         const poType = getOrderPoType(pendingConfirm.order, pendingConfirm.item, pendingConfirm.comp);
                         const cfg = getPoTypeConfig(poType);
                         return (
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 ${cfg.badgeClass} border rounded-lg text-[9px] font-black uppercase tracking-wider`} title={isAr ? cfg.arLabel : cfg.label}>
-                            <i className={`fa-solid ${cfg.icon} text-[8px]`}></i>
+                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 ${cfg.badgeClass} border rounded-lg text-[11px] font-bold`} title={isAr ? cfg.arLabel : cfg.label}>
+                            <i className={`fa-solid ${cfg.icon} text-[10px]`}></i>
                             {isAr ? cfg.arShortLabel : cfg.label}
                           </span>
                         );
@@ -3158,41 +3171,41 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[10px] font-black text-slate-400 uppercase mb-2 text-center">{isAr ? 'حالة الاستلام' : 'Receipt Status'}</div>
+                    <div className="text-[12px] font-bold text-slate-400 mb-2 text-center">{isAr ? 'حالة الاستلام' : 'Receipt Status'}</div>
                     <div className="flex justify-center items-center gap-8">
                       <div>
-                        <div className="text-[8px] font-black text-slate-400 uppercase">{isAr ? 'المطلوب' : 'Ordered'}</div>
+                        <div className="text-[11px] font-bold text-slate-400">{isAr ? 'المطلوب' : 'Ordered'}</div>
                         <div className="text-xl font-black text-slate-800">{pendingConfirm.comp?.quantity}</div>
                       </div>
                       <div className="h-8 w-px bg-slate-200"></div>
                       <div>
-                        <div className="text-[8px] font-black text-emerald-500 uppercase">{t('inventory.labels.received')}</div>
+                        <div className="text-[11px] font-bold text-emerald-500">{t('inventory.labels.received')}</div>
                         <div className="text-xl font-black text-emerald-600">{pendingConfirm.comp?.receivedQty || 0}</div>
                       </div>
                       <div className="h-8 w-px bg-slate-200"></div>
                       <div>
-                        <div className="text-[8px] font-black text-amber-500 uppercase">{isAr ? 'المتبقي' : 'Left'}</div>
+                        <div className="text-[11px] font-bold text-amber-500">{isAr ? 'المتبقي' : 'Left'}</div>
                         <div className="text-xl font-black text-amber-600">{(pendingConfirm.comp?.quantity || 0) - (pendingConfirm.comp?.receivedQty || 0)}</div>
                       </div>
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <label className={`text-[9px] font-black text-blue-600 uppercase ${isAr ? 'mr-1' : 'ml-1'}`}>{isAr ? 'إدخال العدد الفعلي' : 'Physical Count Input'}</label>
+                    <label className={`text-[11px] font-bold text-blue-600 ${isAr ? 'mr-1' : 'ml-1'}`}>{isAr ? 'إدخال العدد الفعلي' : 'Physical Count Input'}</label>
                     <input
                       type="number" step="any" autoFocus
                       className="w-full p-4 border-2 border-white bg-white rounded-2xl text-center text-2xl font-black focus:border-blue-500 outline-none shadow-sm"
                       placeholder="0.00" value={receivedQtyInput} onChange={e => setReceivedQtyInput(e.target.value)}
                     />
                     {receivedQtyInput && parseFloat(receivedQtyInput) > ((pendingConfirm.comp?.quantity || 0) - (pendingConfirm.comp?.receivedQty || 0)) && (
-                      <div className="text-[9px] font-black text-rose-500 uppercase mt-2 text-center flex items-center justify-center gap-2 animate-pulse"><i className="fa-solid fa-triangle-exclamation"></i> {isAr ? 'يتجاوز الكمية المطلوبة' : 'Exceeds Ordered Quantity'}</div>
+                      <div className="text-[11px] font-bold text-rose-500 mt-2 text-center flex items-center justify-center gap-2 animate-pulse"><i className="fa-solid fa-triangle-exclamation"></i> {isAr ? 'يتجاوز الكمية المطلوبة' : 'Exceeds Ordered Quantity'}</div>
                     )}
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => setPendingConfirm(null)} className="flex-1 py-4 bg-slate-100 text-slate-400 font-black rounded-2xl text-[10px] uppercase">{t('common.cancel')}</button>
+                  <button onClick={() => setPendingConfirm(null)} className="flex-1 py-4 bg-slate-100 text-slate-400 font-bold rounded-2xl text-[12px]">{t('common.cancel')}</button>
                   <button
                     onClick={executeMaterialReception} disabled={!isConfirmationAllowed}
-                    className={`flex-[2] py-4 rounded-2xl font-black text-[10px] uppercase shadow-xl transition-all ${isConfirmationAllowed ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed grayscale'}`}
+                    className={`flex-[2] py-4 rounded-2xl font-bold text-[12px] shadow-xl transition-all ${isConfirmationAllowed ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed grayscale'}`}
                   >{isAr ? 'تأكيد الاستلام' : 'Confirm Receipt'}</button>
                 </div>
               </>
@@ -3201,7 +3214,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               <>
                 <div className="flex items-center gap-4 mb-6">
                   <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shadow-inner"><i className="fa-solid fa-boxes-packing"></i></div>
-                  <div><h3 className="text-xl font-black text-slate-800">{isAr ? 'التحقق من استلام المركز' : 'Hub Intake Validation'}</h3><p className="text-[10px] font-black text-slate-400 uppercase">{isAr ? 'تأكيد البنود المستلمة من المصنع' : 'Confirm items received from plant'}</p></div>
+                  <div><h3 className="text-xl font-bold text-slate-800">{isAr ? 'التحقق من استلام المركز' : 'Hub Intake Validation'}</h3><p className="text-[12px] font-bold text-slate-400">{isAr ? 'تأكيد البنود المستلمة من المصنع' : 'Confirm items received from plant'}</p></div>
                 </div>
                 <div className={`max-h-[50vh] overflow-y-auto mb-8 ${isAr ? 'pl-2' : 'pr-2'} space-y-3 custom-scrollbar`}>
                   {pendingConfirm.order.items.map(item => {
@@ -3214,7 +3227,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                       <div key={item.id} className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center gap-4">
                         <div className="flex-1">
                           <div className="font-bold text-slate-700 text-sm mb-1">{plainText(item.description)}</div>
-                          <div className="text-[9px] font-black uppercase text-amber-600">{isAr ? `قابل للاستلام: ${max} ${item.unit}` : `Receivable: ${max} ${item.unit}`}</div>
+                          <div className="text-[11px] font-bold text-amber-600">{isAr ? `قابل للاستلام: ${max} ${item.unit}` : `Receivable: ${max} ${item.unit}`}</div>
                         </div>
                         <div className="w-24">
                           <input
@@ -3242,7 +3255,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                             data-testid={`hub-intake-input-${item.id}`}
                           />
                           {hubClampNote[item.id] && (
-                            <div data-testid={`hub-intake-limit-${item.id}`} className="mt-1 text-[9px] font-black text-rose-600 leading-tight">
+                            <div data-testid={`hub-intake-limit-${item.id}`} className="mt-1 text-[11px] font-bold text-rose-600 leading-tight">
                               {isAr ? `الحد الأقصى ${hubClampNote[item.id].max} (كتبت ${hubClampNote[item.id].typed})` : `Limit is ${hubClampNote[item.id].max} (you typed ${hubClampNote[item.id].typed})`}
                             </div>
                           )}
@@ -3252,10 +3265,10 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   })}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => setPendingConfirm(null)} className="flex-1 py-4 bg-slate-100 text-slate-400 font-black rounded-2xl text-[10px] uppercase">{t('common.cancel')}</button>
+                  <button onClick={() => setPendingConfirm(null)} className="flex-1 py-4 bg-slate-100 text-slate-400 font-bold rounded-2xl text-[12px]">{t('common.cancel')}</button>
                   <button
                     onClick={executePartialHubReception}
-                    className="flex-[2] py-4 bg-amber-500 text-white rounded-2xl font-black text-[10px] uppercase shadow-xl hover:bg-amber-600 transition-all"
+                    className="flex-[2] py-4 bg-amber-500 text-white rounded-2xl font-bold text-[12px] shadow-xl hover:bg-amber-600 transition-all"
                   >{isAr ? 'تأكيد الاستلام' : 'Confirm Intake'}</button>
                 </div>
               </>
@@ -3272,8 +3285,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             <div className="flex items-center gap-4 mb-6">
               <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl shadow-inner"><i className="fa-solid fa-truck-ramp-box"></i></div>
               <div>
-                <h3 className="text-xl font-black text-slate-800 tracking-tight uppercase">{isAr ? 'تهيئة الإرسال' : 'Configure Dispatch'}</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{pendingDispatch.internalOrderNumber}</p>
+                <h3 className="text-xl font-bold text-slate-800">{isAr ? 'تهيئة الإرسال' : 'Configure Dispatch'}</h3>
+                <p className="text-[12px] font-bold text-slate-400">{pendingDispatch.internalOrderNumber}</p>
               </div>
             </div>
 
@@ -3294,8 +3307,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                     <div className="flex-1">
                       <div className="font-bold text-slate-700 text-sm mb-1">{plainText(item.description)}</div>
                       <div className="flex gap-4">
-                        <div className="text-[9px] font-black uppercase text-slate-500">{isAr ? 'متاح بالمركز: ' : 'Hub Avail: '}<span className="text-sky-600">{inHub}</span></div>
-                        <div className="text-[9px] font-black uppercase text-slate-500">{isAr ? 'تفويض المالية: ' : 'Finance Auth: '}<span className={approved > 0 ? 'text-emerald-600' : 'text-rose-600'}>{approved}</span></div>
+                        <div className="text-[11px] font-bold text-slate-500">{isAr ? 'متاح بالمركز: ' : 'Hub Avail: '}<span className="text-sky-600">{inHub}</span></div>
+                        <div className="text-[11px] font-bold text-slate-500">{isAr ? 'تفويض المالية: ' : 'Finance Auth: '}<span className={approved > 0 ? 'text-emerald-600' : 'text-rose-600'}>{approved}</span></div>
                       </div>
                     </div>
                     <div className="w-24">
@@ -3317,7 +3330,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                         placeholder="0"
                       />
                       {parseFloat(dispatchInputs[item.id]) > max && (
-                        <div className="text-[7px] font-black text-rose-500 uppercase mt-1 text-center leading-none">{isAr ? 'تجاوز الحد' : 'Limit Exceeded'}</div>
+                        <div className="text-[11px] font-bold text-rose-500 mt-1 text-center leading-none">{isAr ? 'تجاوز الحد' : 'Limit Exceeded'}</div>
                       )}
                     </div>
                   </div>
@@ -3325,7 +3338,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               })}
             </div>
             <div className="flex gap-2">
-              <button onClick={() => { setPendingDispatch(null); setDispatchInputs({}); }} className="flex-1 py-4 bg-slate-100 text-slate-400 font-black rounded-2xl text-[10px] uppercase">{t('common.cancel')}</button>
+              <button onClick={() => { setPendingDispatch(null); setDispatchInputs({}); }} className="flex-1 py-4 bg-slate-100 text-slate-400 font-bold rounded-2xl text-[12px]">{t('common.cancel')}</button>
               <button
                 onClick={executeDispatchRelease}
                 disabled={processingId === pendingDispatch.id || Object.entries(dispatchInputs).some(([id, val]) => {
@@ -3336,7 +3349,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   const max = Math.max(0, Math.min(inHub, approved));
                   return parseFloat(val) > max;
                 })}
-                className="flex-[2] py-4 bg-sky-500 text-white rounded-2xl font-black text-[10px] uppercase shadow-xl hover:bg-sky-600 transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
+                className="flex-[2] py-4 bg-sky-500 text-white rounded-2xl font-bold text-[12px] shadow-xl hover:bg-sky-600 transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
               >
                 {processingId === pendingDispatch.id ? <i className={`fa-solid fa-spinner fa-spin ${isAr ? 'ml-2' : 'mr-2'}`}></i> : null}
                 {isAr ? 'اعتماد وإرسال المحدد' : 'Finalize & Dispatch Selected'}
@@ -3357,7 +3370,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-slate-800">{t('inventory.addItemForm.title')}</h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{isAr ? 'إضافة صنف جديد للمخزون' : 'Register new stock catalog entry'}</p>
+                  <p className="text-[12px] font-bold text-slate-400">{isAr ? 'إضافة صنف جديد للمخزون' : 'Register new stock catalog entry'}</p>
                 </div>
               </div>
               <button
@@ -3371,7 +3384,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
 
             <form onSubmit={handleAdd} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.sku')}</label>
+                <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.sku')}</label>
                 <input
                   type="text"
                   required
@@ -3383,7 +3396,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.description')}</label>
+                <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.description')}</label>
                 <input
                   type="text"
                   required
@@ -3396,7 +3409,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.quantity')}</label>
+                  <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.quantity')}</label>
                   <input
                     type="number"
                     min={0}
@@ -3408,7 +3421,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.unit')}</label>
+                  <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.unit')}</label>
                   <input
                     type="text"
                     required
@@ -3421,7 +3434,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.lastCost')}</label>
+                  <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.lastCost')}</label>
                   <input
                     type="number"
                     min={0}
@@ -3432,7 +3445,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-1.5">{t('inventory.addItemForm.category')}</label>
+                  <label className="block text-[12px] font-bold text-slate-500 mb-1.5">{t('inventory.addItemForm.category')}</label>
                   <select
                     value={newItem.category}
                     onChange={e => setNewItem({ ...newItem, category: e.target.value })}
@@ -3452,13 +3465,13 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                 <button
                   type="button"
                   onClick={() => setIsAdding(false)}
-                  className="flex-1 py-3.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-black rounded-2xl text-[10px] uppercase transition-all"
+                  className="flex-1 py-3.5 bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold rounded-2xl text-[12px] transition-all"
                 >
                   {t('inventory.addItemForm.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-3.5 bg-blue-600 text-white hover:bg-blue-700 font-black rounded-2xl text-[10px] uppercase shadow-lg shadow-blue-200 transition-all"
+                  className="flex-[2] py-3.5 bg-blue-600 text-white hover:bg-blue-700 font-bold rounded-2xl text-[12px] shadow-lg shadow-blue-200 transition-all"
                 >
                   {t('inventory.addItemForm.save')}
                 </button>
@@ -3475,7 +3488,7 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             <h3 className="text-xl font-black text-slate-800">
               {r49.mode === 'deliver' ? (isAr ? 'تسليم للعميل (بتفويض المالية)' : 'Deliver to customer (finance delegated)') : (isAr ? 'استلام وتسليم للعميل' : 'Receive and deliver to customer')}
             </h3>
-            <p className="text-[10px] font-bold text-slate-500 mt-1">
+            <p className="text-[11px] font-bold text-slate-500 mt-1">
               {r49.mode === 'deliver'
                 ? (isAr ? 'يتم التسليم من المخزن كما لو اعتمدت المالية الكمية (تفويض لأمين المخزن).' : 'Delivered from the stock as if finance had approved the quantity (delegated to the inventory keeper).')
                 : (isAr ? 'المورد يشحن مباشرة إلى العميل: تؤكد استلام هذه الكمية ويتم تسليمها للعميل في خطوة واحدة.' : 'The supplier ships straight to the customer: you confirm this quantity is received and it is delivered to the customer in one step.')}
@@ -3488,14 +3501,14 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
             </div>
             {!r49.done ? (
               <>
-                <label className="text-[10px] font-black uppercase text-slate-400">{isAr ? 'الكمية المسلّمة' : 'Quantity delivered'}</label>
+                <label className="text-[12px] font-bold text-slate-400">{isAr ? 'الكمية المسلّمة' : 'Quantity delivered'}</label>
                 <input data-testid="r49-qty" type="number" min={1} max={r49.max} step={1} value={r49.qty} disabled={r49.busy}
                   onChange={e => setR49({ ...r49, qty: e.target.value, error: undefined })}
                   className="w-full mt-1 px-4 py-3 border border-slate-200 rounded-2xl font-black text-slate-800" />
                 {r49.error && <div data-testid="r49-error" className="mt-3 text-xs font-bold text-rose-600">{r49.error}</div>}
                 <div className="flex gap-3 mt-6">
-                  <button onClick={() => setR49(null)} disabled={r49.busy} className="flex-1 py-3 bg-slate-100 text-slate-600 font-black rounded-2xl text-[10px] uppercase">{isAr ? 'إلغاء' : 'Cancel'}</button>
-                  <button data-testid="r49-confirm" onClick={r49Submit} disabled={r49.busy} className="flex-[2] py-3 bg-violet-600 text-white font-black rounded-2xl text-[10px] uppercase hover:bg-violet-700">
+                  <button onClick={() => setR49(null)} disabled={r49.busy} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl text-[12px]">{isAr ? 'إلغاء' : 'Cancel'}</button>
+                  <button data-testid="r49-confirm" onClick={r49Submit} disabled={r49.busy} className="flex-[2] py-3 bg-violet-600 text-white font-bold rounded-2xl text-[12px] hover:bg-violet-700">
                     {r49.busy ? <i className="fa-solid fa-spinner fa-spin"></i> : (isAr ? 'تأكيد التسليم' : 'Confirm delivery')}
                   </button>
                 </div>
@@ -3506,8 +3519,8 @@ const InventoryModuleInner: React.FC<InventoryModuleProps> = ({ config, refreshK
                   {isAr ? `تم تسليم ${r49.qty} للعميل. حمّل إذن التسليم ليوقّع عليه العميل.` : `${r49.qty} delivered to the customer. Download the delivery note for the customer to sign.`}
                 </div>
                 <div className="flex gap-3 mt-6">
-                  <button onClick={() => setR49(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 font-black rounded-2xl text-[10px] uppercase">{isAr ? 'إغلاق' : 'Close'}</button>
-                  <button data-testid="r49-note" disabled={!r49.done.deliveryId} onClick={() => r49Download(r49.order.id, r49.done!.deliveryId)} className="flex-[2] py-3 bg-blue-600 text-white font-black rounded-2xl text-[10px] uppercase hover:bg-blue-700">
+                  <button onClick={() => setR49(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-2xl text-[12px]">{isAr ? 'إغلاق' : 'Close'}</button>
+                  <button data-testid="r49-note" disabled={!r49.done.deliveryId} onClick={() => r49Download(r49.order.id, r49.done!.deliveryId)} className="flex-[2] py-3 bg-blue-600 text-white font-bold rounded-2xl text-[12px] hover:bg-blue-700">
                     <i className="fa-solid fa-download"></i> {isAr ? 'تحميل إذن التسليم' : 'Download delivery note'}
                   </button>
                 </div>
