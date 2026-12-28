@@ -16,6 +16,8 @@ import { SettingsTab, SETTINGS_TABS, settingsTabLabel } from './components/DataM
 import { InventoryTab, visibleInventoryTabs } from './components/InventoryModule';
 import { ProcurementTab, PROCUREMENT_TABS, PROCUREMENT_TAB_LABEL_KEYS } from './components/ProcurementModule';
 import { TechReviewTab, TECH_REVIEW_TABS, TECH_REVIEW_TAB_LABELS } from './components/TechnicalReviewModule';
+import { SupplierMainTab, SUPPLIER_TAB_LABELS } from './components/SupplierModule';
+import { ShipmentTab, SHIPMENT_TABS, SHIPMENT_TAB_LABELS } from './components/ShipmentModule';
 import { ManagementTab, ORDER_TABS, ORDER_TAB_LABELS } from './components/OrderManagement';
 import { LanguageProvider, LANGUAGE_CHANGE_EVENT, Language } from './contexts/LanguageContext';
 import { translations } from './locales/translations';
@@ -340,6 +342,18 @@ const App: React.FC = () => {
     setTechReviewTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
     setActiveView('technicalReview');
   };
+  const [supplierTab, setSupplierTab] = useState<SupplierMainTab>('active');
+  const [supplierTabRequest, setSupplierTabRequest] = useState<{ tab: SupplierMainTab; n: number } | undefined>(undefined);
+  const openSupplierTab = (tab: SupplierMainTab) => {
+    setSupplierTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('suppliers');
+  };
+  const [shipmentTab, setShipmentTab] = useState<ShipmentTab>('pending');
+  const [shipmentTabRequest, setShipmentTabRequest] = useState<{ tab: ShipmentTab; n: number } | undefined>(undefined);
+  const openShipmentTab = (tab: ShipmentTab) => {
+    setShipmentTabRequest(prev => ({ tab, n: (prev?.n || 0) + 1 }));
+    setActiveView('shipment');
+  };
   const [ordersTab, setOrdersTab] = useState<ManagementTab>('new');
   const [ordersTabRequest, setOrdersTabRequest] = useState<{ tab: ManagementTab; n: number } | undefined>(undefined);
   const [loggedBadge, setLoggedBadge] = useState<{ count: number; alert: boolean }>({ count: 0, alert: false });
@@ -357,6 +371,9 @@ const App: React.FC = () => {
     finance: { tabs: financeMenuTabs, current: financeTab, label: t => financeTabLabel(t as FinanceTab), open: t => openFinanceTab(t as FinanceTab) },
     settings: { tabs: SETTINGS_TABS, current: settingsTab, label: t => settingsTabLabel(t as SettingsTab), open: t => openSettingsTab(t as SettingsTab) },
     technicalReview: { tabs: TECH_REVIEW_TABS, current: techReviewTab, label: t => TECH_REVIEW_TAB_LABELS[menuLanguage === 'ar' ? 'ar' : 'en'][t as TechReviewTab] || t, open: t => openTechReviewTab(t as TechReviewTab), badges: techReviewBadges, badgeCalm: { review: true } },
+    // Deleted Parts stays admins-only, as the old in-page tab was.
+    suppliers: { tabs: effectiveRoles.includes('admin') ? ['active', 'deleted'] : ['active'], current: supplierTab, label: t => SUPPLIER_TAB_LABELS[menuLanguage === 'ar' ? 'ar' : 'en'][t as SupplierMainTab] || t, open: t => openSupplierTab(t as SupplierMainTab) },
+    shipment: { tabs: SHIPMENT_TABS, current: shipmentTab, label: t => SHIPMENT_TAB_LABELS[menuLanguage === 'ar' ? 'ar' : 'en'][t as ShipmentTab] || t, open: t => openShipmentTab(t as ShipmentTab) },
     procurement: { tabs: PROCUREMENT_TABS, current: procurementTab, label: t => procurementTabLabel(t as ProcurementTab), open: t => openProcurementTab(t as ProcurementTab) },
     inventory: { tabs: visibleInventoryTabs(config.settings), current: inventoryTab, label: t => inventoryTabLabel(t as InventoryTab), open: t => openInventoryTab(t as InventoryTab), badges: inventoryBadges },
   };
@@ -826,8 +843,8 @@ const App: React.FC = () => {
       case 'procurement': return <ProcurementModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={procurementTabRequest} onTabChange={setProcurementTab} />;
       case 'factory': return <FactoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
       case 'inventory': return <InventoryModule config={config} refreshKey={refreshKey} currentUser={currentUser} userRoles={effectiveRoles} requestedTab={inventoryTabRequest} onTabChange={setInventoryTab} onTabBadges={setInventoryBadges} />;
-      case 'shipment': return <ShipmentModule config={config} refreshKey={refreshKey} currentUser={currentUser} />;
-      case 'suppliers': return <SupplierModule currentUser={currentUser} userRoles={effectiveRoles} refreshKey={refreshKey} config={config} />;
+      case 'shipment': return <ShipmentModule config={config} refreshKey={refreshKey} currentUser={currentUser} requestedTab={shipmentTabRequest} onTabChange={setShipmentTab} />;
+      case 'suppliers': return <SupplierModule currentUser={currentUser} userRoles={effectiveRoles} refreshKey={refreshKey} config={config} requestedTab={supplierTabRequest} onTabChange={setSupplierTab} />;
       case 'crm': return <CRMModule refreshKey={refreshKey} currentUser={currentUser} />;
       case 'reporting': return <ProfitabilityReport orders={orders} config={config} printedBy={currentUser?.username} />;
       case 'accountStatus': return <LanguageProvider pageId="finance"><div className="p-4 md:p-8 max-w-[1600px] mx-auto" data-testid="mgmt-account-status"><AccountStatusView refreshKey={refreshKey} companyName={config.settings.companyName} printedBy={currentUser?.username} /></div></LanguageProvider>;
