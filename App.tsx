@@ -691,13 +691,13 @@ const App: React.FC = () => {
                     <div className="text-2xl font-black text-slate-800">
                       {(dashboardMetrics.revenueByCurrency[DEFAULT_CURRENCY] || 0).toLocaleString()} {DEFAULT_CURRENCY}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">Open Contract Value</div>
+                    <div className="text-[12px] text-slate-400 font-bold mt-1">Open Contract Value</div>
                   </div>
                   {Object.entries(dashboardMetrics.revenueByCurrency)
                     .filter(([cur]) => cur !== DEFAULT_CURRENCY)
                     .map(([cur, val]) => (
                       <div key={cur} className="flex justify-between items-baseline pt-2 border-t border-slate-100">
-                        <span className="text-[10px] font-black text-slate-400 uppercase">{cur} Revenue</span>
+                        <span className="text-[12px] font-bold text-slate-400">{cur} Revenue</span>
                         <span className="text-sm font-black text-slate-700">{val.toLocaleString()} {cur}</span>
                       </div>
                     ))}
@@ -709,26 +709,26 @@ const App: React.FC = () => {
                     <div className="text-2xl font-black text-teal-600">
                       {(dashboardMetrics.blanketRevenueByCurrency[DEFAULT_CURRENCY] || 0).toLocaleString()} {DEFAULT_CURRENCY}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">Blanket Order Value</div>
+                    <div className="text-[12px] text-slate-400 font-bold mt-1">Blanket Order Value</div>
                   </div>
                   {Object.entries(dashboardMetrics.blanketRevenueByCurrency)
                     .filter(([cur]) => cur !== DEFAULT_CURRENCY)
                     .map(([cur, val]) => (
                       <div key={cur} className="flex justify-between items-baseline pt-2 border-t border-slate-100">
-                        <span className="text-[10px] font-black text-slate-400 uppercase">{cur} Revenue</span>
+                        <span className="text-[12px] font-bold text-slate-400">{cur} Revenue</span>
                         <span className="text-sm font-black text-slate-700">{val.toLocaleString()} {cur}</span>
                       </div>
                     ))}
                 </div>
               </DashboardCard>
               <DashboardCard id="margin" title="Portfolio Margin" icon="fa-chart-pie" onClose={() => { }}>
-                <div className="p-4"><div className="text-2xl font-black text-emerald-600">{dashboardMetrics.marginPct.toFixed(1)}%</div><div className="text-[10px] text-slate-400 font-bold uppercase mt-1">Average Yield</div></div>
+                <div className="p-4"><div className="text-2xl font-bold text-emerald-600">{dashboardMetrics.marginPct.toFixed(1)}%</div><div className="text-[12px] text-slate-400 font-bold mt-1">Average Yield</div></div>
               </DashboardCard>
               <DashboardCard id="active" title="Active Records" icon="fa-folder-tree" onClose={() => { }}>
-                <div className="p-4"><div className="text-2xl font-black text-blue-600">{orders.filter(o => ![OrderStatus.FULFILLED, OrderStatus.REJECTED].includes(o.status)).length}</div><div className="text-[10px] text-slate-400 font-bold uppercase mt-1">Orders in Pipeline</div></div>
+                <div className="p-4"><div className="text-2xl font-bold text-blue-600">{orders.filter(o => ![OrderStatus.FULFILLED, OrderStatus.REJECTED].includes(o.status)).length}</div><div className="text-[12px] text-slate-400 font-bold mt-1">Orders in Pipeline</div></div>
               </DashboardCard>
               <DashboardCard id="risk" title="Risk Alerts" icon="fa-triangle-exclamation" onClose={() => { }}>
-                <div className="p-4"><div className="text-2xl font-black text-rose-600">{dashboardMetrics.riskCount}</div><div className="text-[10px] text-slate-400 font-bold uppercase mt-1">Blocked POs</div></div>
+                <div className="p-4"><div className="text-2xl font-bold text-rose-600">{dashboardMetrics.riskCount}</div><div className="text-[12px] text-slate-400 font-bold mt-1">Blocked POs</div></div>
               </DashboardCard>
             </div>
 
@@ -743,19 +743,19 @@ const App: React.FC = () => {
                     <i className="fa-solid fa-triangle-exclamation"></i>
                   </div>
                   <div>
-                    <h3 className="text-xl font-black uppercase tracking-tight">Severe Strategic Alerts</h3>
-                    <p className="text-xs font-bold opacity-80 uppercase tracking-widest">Immediate intervention required: Negative Margin Violation</p>
+                    <h3 className="text-xl font-bold">Severe Strategic Alerts</h3>
+                    <p className="text-xs font-bold opacity-80">Immediate intervention required: Negative Margin Violation</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {dashboardMetrics.negativeMarginOrders.map(o => (
                     <div key={o.id} onClick={() => setSelectedOrderForModal(o)} className="bg-white/10 hover:bg-white/20 border border-white/10 p-4 rounded-2xl cursor-pointer transition-all">
                       <div className="flex justify-between items-start">
-                        <span className="font-mono text-[10px] font-black uppercase text-rose-200">{o.internalOrderNumber}</span>
-                        <span className="text-[8px] font-black px-1.5 py-0.5 bg-rose-900/50 rounded uppercase">Critical</span>
+                        <span className="font-mono text-[12px] font-bold text-rose-200">{o.internalOrderNumber}</span>
+                        <span className="text-[11px] font-bold px-1.5 py-0.5 bg-rose-900/50 rounded">Critical</span>
                       </div>
                       <div className="font-black text-sm mt-1 truncate">{o.customerName}</div>
-                      <div className="text-[9px] font-bold opacity-70 mt-2 uppercase flex justify-between">
+                      <div className="text-[11px] font-bold opacity-70 mt-2 flex justify-between">
                         <span>SOP Breach</span>
                         <span>View BoM Breakdown <i className="fa-solid fa-chevron-right ml-1"></i></span>
                       </div>
@@ -769,20 +769,20 @@ const App: React.FC = () => {
             <div className="bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-sm space-y-6">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4">
                 <div>
-                  <h3 className="text-lg font-black text-slate-800 uppercase tracking-tight">Pipeline Lifecycle Health</h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Global Status Distribution & Threshold Monitoring</p>
+                  <h3 className="text-lg font-bold text-slate-800">Pipeline Lifecycle Health</h3>
+                  <p className="text-[12px] font-bold text-slate-400 mt-0.5">Global Status Distribution & Threshold Monitoring</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {canExportDashboardPdf && (
                     <button
                       onClick={handleExportDashboardSummaryPdf}
-                      className="text-[10px] font-black text-blue-700 uppercase px-3 py-1 bg-blue-50 border border-blue-200 rounded-full hover:bg-blue-100 transition-colors"
+                      className="text-[12px] font-bold text-blue-700 px-3 py-1 bg-blue-50 border border-blue-200 rounded-full hover:bg-blue-100 transition-colors"
                     >
                       Export Dashboard PDF
                     </button>
                   )}
                   {dashboardStatusFilter && (
-                    <button onClick={() => setDashboardStatusFilter(null)} className="text-[10px] font-black text-rose-500 uppercase px-3 py-1 bg-rose-50 border border-rose-100 rounded-full">Clear Stage Filter</button>
+                    <button onClick={() => setDashboardStatusFilter(null)} className="text-[12px] font-bold text-rose-500 px-3 py-1 bg-rose-50 border border-rose-100 rounded-full">Clear Stage Filter</button>
                   )}
                 </div>
               </div>
@@ -803,12 +803,12 @@ const App: React.FC = () => {
                         }`}
                     >
                       {stats.hasOverdue && (
-                        <div className="absolute top-0 right-0 p-2 text-[8px] text-rose-600 animate-pulse">
+                        <div className="absolute top-0 right-0 p-2 text-[11px] text-rose-600 animate-pulse">
                           <i className="fa-solid fa-clock-rotate-left"></i>
                         </div>
                       )}
                       {stats.hasViolation && (
-                        <div className="absolute top-0 right-6 p-2 text-[8px] text-rose-600 animate-bounce">
+                        <div className="absolute top-0 right-6 p-2 text-[11px] text-rose-600 animate-bounce">
                           <i className="fa-solid fa-triangle-exclamation"></i>
                         </div>
                       )}
@@ -818,7 +818,7 @@ const App: React.FC = () => {
                         <i className={`fa-solid ${cfg.icon}`}></i>
                       </div>
                       <div>
-                        <div className={`text-[9px] font-black uppercase tracking-tight leading-tight mb-1 ${stats.hasOverdue || stats.hasViolation ? 'text-rose-700' : isActive ? 'text-blue-700' : 'text-slate-500'
+                        <div className={`text-[11px] font-bold leading-tight mb-1 ${stats.hasOverdue || stats.hasViolation ? 'text-rose-700' : isActive ? 'text-blue-700' : 'text-slate-500'
                           }`}>{cfg.label}</div>
                         <div className={`text-xl font-black ${stats.hasOverdue || stats.hasViolation ? 'text-rose-600' : 'text-slate-800'}`}>{stats.count}</div>
                       </div>
